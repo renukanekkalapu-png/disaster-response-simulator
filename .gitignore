@@ -1,0 +1,17 @@
+# dependencies and build output
+node_modules/
+frontend/dist/
+backend/build/
+*.tsbuildinfo
+backend/build-log.txt
+
+# runtime data (simulation state and replay recordings)
+backend/data/
+
+# local tool settings
+.claude/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

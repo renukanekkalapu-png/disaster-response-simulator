@@ -1,0 +1,4 @@
+build/
+data/state.txt
+data/*.tmp
+*.tmp.txt

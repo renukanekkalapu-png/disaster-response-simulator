@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --color-chestnut: #9b4a25;
+  --color-chestnut-dark: #7e3b1d;
+  --color-copper: #b56928;
+  --color-ochre: #c6af21;
+  --color-green: #356a48;
+  --color-teal: #3e7d7d;
+  --color-ivory: #f5f1e9;
+  --color-paper: #fbf9f4;
+  --color-charcoal: #292b28;
+  --color-muted: #77766f;
+  --color-line: #e5dfd4;
+
+  --font-serif: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-ivory text-charcoal font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-copper) 30%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+  .panel {
+    @apply rounded-xl border border-line bg-white;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-charcoal outline-none transition placeholder:text-muted/70 focus:border-teal focus:ring-2 focus:ring-teal/15;
+  }
+  .topo-bg {
+    background-color: var(--color-ivory);
+    background-image: radial-gradient(circle at 1px 1px, rgb(41 43 40 / 0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+}
+
+/* thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d8d0c2 transparent;
+}
+
+/* Disaster Replay: flowing route dashes and a minimal scrubber */
+@keyframes rp-flow { to { stroke-dashoffset: -18; } }
+.rp-flow { animation: rp-flow 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .rp-flow { animation: none; } }
+.rp-range { appearance: none; background: transparent; cursor: pointer; }
+.rp-range:disabled { cursor: default; }
+.rp-range::-webkit-slider-runnable-track { height: 32px; background: transparent; }
+.rp-range::-moz-range-track { height: 32px; background: transparent; }
+.rp-range::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; margin-top: 9px; border-radius: 9999px;
+  background: #f5f1e9; border: 2px solid #b56928; box-shadow: 0 0 0 4px rgb(181 105 40 / 0.18);
+}
+.rp-range::-moz-range-thumb {
+  width: 12px; height: 12px; border-radius: 9999px; background: #f5f1e9; border: 2px solid #b56928;
+}
+.rp-range:focus-visible { outline: none; }
+.rp-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(62 125 125 / 0.45); }

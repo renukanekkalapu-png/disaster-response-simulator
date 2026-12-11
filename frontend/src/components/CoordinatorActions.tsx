@@ -1,0 +1,72 @@
+import { ArrowRight, ListOrdered, Send } from "lucide-react";
+import { useSim } from "../state/SimulationContext";
+import type { SimState } from "../types/api";
+import type { Marker } from "./GraphCanvas";
+import { Button, SEVERITY_COLOR } from "./ui";
+
+/** The two lifecycle actions the coordinator drives: assess the FIFO front, dispatch the heap root. */
+export function CoordinatorActions({ layout = "row" }: { layout?: "row" | "stack" }) {
+  const { state, actions, busy, connected } = useSim();
+  const front = state?.queue[0];
+  const top = state?.heap[0];
+  const em = (id?: string) => state?.emergencies.find((e) => e.id === id);
+  const f = em(front), t = em(top);
+  return (
+    <div className={layout === "row" ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-paper p-3">
+        <ListOrdered size={18} className="shrink-0 text-teal" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-medium">Assess queue front</div>
+          <div className="truncate text-xs text-muted">
+            {f ? <><span className="num">{f.id}</span> · {f.location}</> : "Incoming queue is empty"}
+          </div>
+        </div>
+        <Button size="sm" disabled={!f || busy || !connected} onClick={() => f && actions.assess(f.id)} icon={<ArrowRight size={14} />}>Assess</Button>
+      </div>
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-paper p-3">
+        <Send size={18} className="shrink-0 text-chestnut" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-medium">Dispatch highest priority</div>
+          <div className="truncate text-xs text-muted">
+            {t ? <><span className="num">{t.id}</span> · <span style={{ color: SEVERITY_COLOR[t.severity] }}>{t.severity}</span> · {t.location}</> : "Priority heap is empty"}
+          </div>
+        </div>
+        <Button size="sm" variant="primary" disabled={!t || busy || !connected} onClick={() => actions.dispatch()}>Dispatch</Button>
+      </div>
+    </div>
+  );
+}
+
+export function buildMarkers(state: SimState | null, opts: { teams?: boolean; emergencies?: boolean } = { teams: true, emergencies: true }): Marker[] {
+  if (!state) return [];
+  const loc = new Map(state.locations.map((l) => [l.id, l]));
+  const out: Marker[] = [];
+  if (opts.emergencies) {
+    const counts = new Map<number, number>();
+    for (const e of state.emergencies) {
+      if (e.status === "Completed") continue;
+      const l = loc.get(e.location_id);
+      if (!l) continue;
+      const n = counts.get(l.id) ?? 0;
+      counts.set(l.id, n + 1);
+      out.push({ key: `e-${e.id}`, x: l.x + 2.2 + n * 1.6, y: l.y - 2.2, color: SEVERITY_COLOR[e.severity], shape: "circle" });
+    }
+  }
+  if (opts.teams) {
+    const assigned = new Map(state.operations.map((o) => [o.team_id, o]));
+    const counts = new Map<number, number>();
+    for (const t of state.teams) {
+      const op = assigned.get(t.id);
+      if (op) {
+        out.push({ key: `t-${t.id}`, x: op.position.x, y: op.position.y, color: "#B56928", label: t.name.replace(" Unit", "") });
+      } else {
+        const l = loc.get(t.location_id);
+        if (!l) continue;
+        const n = counts.get(l.id) ?? 0;
+        counts.set(l.id, n + 1);
+        out.push({ key: `t-${t.id}`, x: l.x - 2.4 - n * 1.8, y: l.y + 2.4, color: "#356A48" });
+      }
+    }
+  }
+  return out;
+}
