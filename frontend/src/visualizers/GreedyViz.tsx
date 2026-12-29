@@ -5,7 +5,7 @@ import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
 import type { GreedyResult } from "../types/api";
-import { Callout, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
+import { Callout, LAB_GRAPH_HEIGHT, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
 
 export default function GreedyViz() {
   const { state, traces, live } = useSim();
@@ -45,8 +45,8 @@ export default function GreedyViz() {
       summary={<>For each available team, run Dijkstra to the emergency and keep the smallest distance (ties → alphabetical team name). A locally optimal choice per emergency — fast and explainable, but not a global optimum across all emergencies.</>}
       complexity={[{ label: "Time", value: "O(T · (V² + E))" }, { label: "Space", value: "O(T + V)" }]}
       controls={<div className="space-y-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-[13px]"><span className="mb-1 block text-muted">Emergency</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-[13px]"><span className="text-muted">Emergency</span>
             <select className="input w-auto" value={emId} onChange={(e) => { setEmId(e.target.value); run(e.target.value); }}>
               <option value="">Select…</option>
               {open.map((e) => <option key={e.id} value={e.id}>{e.id} · {e.location} · {e.severity}</option>)}
@@ -58,7 +58,7 @@ export default function GreedyViz() {
         <PlayerControls player={player} count={count} />
       </div>}
       visual={result ? (
-        <GraphCanvas locations={state.locations} roads={state.roads} height={470} path={path}
+        <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} path={path}
           nodeStyle={(id) => {
             if (id === result.target) return { ring: "#9B4A25", pulse: true, label: "SOS" };
             const here = cands.filter((c, i) => c.location_id === id && i <= shown);
@@ -86,11 +86,11 @@ export default function GreedyViz() {
                     <span className="font-medium">{c.team}</span>
                     <span className="num text-xs">{seen ? (c.distance !== null ? `${c.distance} km` : "—") : "?"}</span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
                     <motion.div className={`h-full ${isBest ? "bg-green" : "bg-copper/60"}`} initial={{ width: 0 }}
                       animate={{ width: seen && c.distance !== null ? `${Math.max(4, (c.distance / maxDist) * 100)}%` : 0 }} />
                   </div>
-                  {seen && <div className="mt-1 text-[11.5px] text-muted">{c.location} · {c.reason}</div>}
+                  {seen && <div className="mt-1 text-xs text-muted">{c.location} · {c.reason}</div>}
                 </motion.li>
               );
             })}

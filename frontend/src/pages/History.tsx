@@ -28,7 +28,7 @@ export default function History() {
             <span className="eyebrow mr-1">Head</span>
             {history.nodes.map((n) => (
               <div key={n.index} className="flex items-center gap-2">
-                <span className="num rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold">{n.emergency_id}</span>
+                <span className="num rounded-md border border-line bg-white px-2 py-1 text-xs font-semibold">{n.emergency_id}</span>
                 <ArrowRight size={14} className="text-muted" />
               </div>
             ))}

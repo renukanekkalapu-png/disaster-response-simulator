@@ -80,10 +80,10 @@ export default function HashViz() {
         {trace && <PlayerControls player={player} count={steps.length} />}
       </div>}
       visual={
-        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
           <div>
-            <div className="eyebrow mb-2">h = (h × {M} + c) mod {B}</div>
-            <div className="num rounded-lg border border-line bg-paper p-2 text-[12px]">
+            <div className="num mb-2 text-[13px] text-muted">h = (h × {M} + c) mod {B}</div>
+            <div className="num rounded-lg border border-line bg-paper p-2 text-xs">
               {chars.length === 0 && <div className="p-3 text-center text-muted">Search a key to compute its hash.</div>}
               {chars.map((c) => (
                 <div key={c.index} className={`flex items-center justify-between rounded px-2 py-0.5 transition-colors ${c.index === charIdx && bucket < 0 ? "bg-ochre/25" : c.index <= charIdx ? "" : "opacity-30"}`}>
@@ -98,7 +98,7 @@ export default function HashViz() {
           <div className="space-y-1.5">
             {table?.buckets.map((b) => (
               <div key={b.index} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${b.index === bucket ? (collision && result !== "found" ? "bg-ochre/15" : "bg-teal/10") : ""}`}>
-                <span className={`num flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-[12px] font-semibold ${b.index === bucket ? "border-teal bg-teal text-white" : "border-line bg-white"}`}>{b.index}</span>
+                <span className={`num flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-xs font-semibold ${b.index === bucket ? "border-teal bg-teal text-white" : "border-line bg-white"}`}>{b.index}</span>
                 <div className="flex flex-wrap items-center gap-1">
                   <AnimatePresence initial={false}>
                     {b.chain.map((n, i) => {
@@ -109,14 +109,14 @@ export default function HashViz() {
                       return (
                         <motion.span key={n.key} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center gap-1">
                           <ArrowRight size={12} className="text-muted" />
-                          <span className="num flex items-center gap-1.5 rounded-md border-2 bg-white px-2 py-1 text-[12px]" style={{ borderColor: color }}>
+                          <span className="num flex items-center gap-1.5 rounded-md border-2 bg-white px-2 py-1 text-xs" style={{ borderColor: color }}>
                             <span className="h-1.5 w-1.5 rounded-full" style={{ background: SEVERITY_COLOR[n.severity] }} />{n.key}
                           </span>
                         </motion.span>
                       );
                     })}
                   </AnimatePresence>
-                  <span className="num pl-1 text-[11px] text-muted">→ NULL</span>
+                  <span className="num pl-1 text-xs text-muted">→ NULL</span>
                 </div>
               </div>
             ))}
@@ -128,7 +128,7 @@ export default function HashViz() {
           <div className="panel grid grid-cols-3 divide-x divide-line p-0 text-center">
             <div className="p-3"><div className="eyebrow">Records</div><div className="num text-xl">{table.size}</div></div>
             <div className="p-3"><div className="eyebrow">Collisions</div><div className="num text-xl">{table.collisions}</div></div>
-            <div className="p-3"><div className="eyebrow">Load α</div><div className="num text-xl">{table.load_factor.toFixed(2)}</div></div>
+            <div className="p-3"><div className="eyebrow">Load <span className="normal-case">α</span></div><div className="num text-xl">{table.load_factor.toFixed(2)}</div></div>
           </div>
         )}
         {trace && player.done && (

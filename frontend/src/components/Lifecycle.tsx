@@ -30,8 +30,8 @@ export function LifecycleStepper({ status, compact = false }: { status?: Emergen
               className={`relative z-[1] flex h-5 w-5 items-center justify-center rounded-full border-2 ${done ? "border-green" : active ? "border-chestnut" : "border-line"}`}>
               {done && <svg viewBox="0 0 12 12" className="h-2.5 w-2.5"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="white" strokeWidth="1.8" /></svg>}
             </motion.span>
-            <span className={`mt-2 text-[11.5px] leading-tight ${active ? "font-semibold text-charcoal" : done ? "text-charcoal" : "text-muted"}`}>{s}</span>
-            {!compact && <span className="mt-0.5 text-[10.5px] text-muted">{STRUCTURE[s]}</span>}
+            <span className={`mt-2 text-xs leading-tight ${active ? "font-semibold text-charcoal" : done ? "text-charcoal" : "text-muted"}`}>{s}</span>
+            {!compact && <span className="mt-0.5 text-xs text-muted">{STRUCTURE[s]}</span>}
           </li>
         );
       })}

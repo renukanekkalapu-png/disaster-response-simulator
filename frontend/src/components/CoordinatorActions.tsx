@@ -49,7 +49,7 @@ export function buildMarkers(state: SimState | null, opts: { teams?: boolean; em
       if (!l) continue;
       const n = counts.get(l.id) ?? 0;
       counts.set(l.id, n + 1);
-      out.push({ key: `e-${e.id}`, x: l.x + 2.2 + n * 1.6, y: l.y - 2.2, color: SEVERITY_COLOR[e.severity], shape: "circle" });
+      out.push({ key: `e-${e.id}`, x: l.x, y: l.y, dx: 20 + n * 13, dy: -10, color: SEVERITY_COLOR[e.severity], shape: "circle" });
     }
   }
   if (opts.teams) {
@@ -58,13 +58,13 @@ export function buildMarkers(state: SimState | null, opts: { teams?: boolean; em
     for (const t of state.teams) {
       const op = assigned.get(t.id);
       if (op) {
-        out.push({ key: `t-${t.id}`, x: op.position.x, y: op.position.y, color: "#B56928", label: t.name.replace(" Unit", "") });
+        out.push({ key: `t-${t.id}`, x: op.position.x, y: op.position.y, dx: op.arrived ? -22 : 0, dy: op.arrived ? -10 : 0, color: "#B56928", label: t.name.replace(" Unit", "") });
       } else {
         const l = loc.get(t.location_id);
         if (!l) continue;
         const n = counts.get(l.id) ?? 0;
         counts.set(l.id, n + 1);
-        out.push({ key: `t-${t.id}`, x: l.x - 2.4 - n * 1.8, y: l.y + 2.4, color: "#356A48" });
+        out.push({ key: `t-${t.id}`, x: l.x, y: l.y, dx: -20 - n * 14, dy: -10, color: "#356A48" });
       }
     }
   }

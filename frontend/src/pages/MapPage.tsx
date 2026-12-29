@@ -61,7 +61,7 @@ export default function MapPage() {
 
   const map2d = (
     <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)}
-      path={highlight ?? preview?.route} height="100%"
+      path={highlight ?? preview?.route} height="calc(100% - 48px)"
       selectedNode={selLoc?.id ?? null}
       edgeStyle={(r) => (selRoad?.id === r.id ? { color: "#292B28", width: 6 } : undefined)}
       onNodeClick={(id) => setSelection({ type: "location", id })}
@@ -71,7 +71,7 @@ export default function MapPage() {
   return (
     <>
       <PageHeader eyebrow="Graph · adjacency list in C" title="Disaster map"
-        description="Every location, road and distance is read from the backend graph. Click a road to block or reopen it; BFS and Dijkstra skip blocked roads."
+        description="Click a road to block or reopen it. BFS and Dijkstra skip blocked roads."
         actions={
           <div className="inline-flex rounded-lg border border-line bg-white p-1">
             <button onClick={() => setMode("3d")} disabled={!hasGL}
@@ -85,8 +85,8 @@ export default function MapPage() {
           </div>
         } />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-        <div className="relative h-[min(72vh,680px)] min-h-[460px] overflow-hidden rounded-xl border border-line bg-ivory">
+      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+        <div className={`relative h-[calc(100dvh-208px)] min-h-[460px] overflow-hidden rounded-xl border border-line ${mode === "3d" ? "bg-ivory" : "bg-white"}`}>
           {mode === "3d" ? (
             <MapErrorBoundary fallback={<div className="h-full p-2">{map2d}</div>}>
               <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted">Building terrain…</div>}>
@@ -100,13 +100,13 @@ export default function MapPage() {
           ) : <div className="h-full p-2">{map2d}</div>}
 
           {mode === "3d" && (
-            <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-line bg-white/90 px-3 py-2 text-[11.5px] text-muted backdrop-blur">
+            <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-line bg-white/90 px-3 py-2 text-xs text-muted backdrop-blur">
               Drag to rotate · right-drag to pan · scroll to zoom
             </div>
           )}
-          <div className="pointer-events-none absolute bottom-3 right-3 space-y-1 rounded-lg border border-line bg-white/90 px-3 py-2.5 text-[11.5px] backdrop-blur">
+          <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap rounded-lg border border-line bg-white/90 px-3 py-2 text-xs backdrop-blur">
             <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-green" /> Rescue centre</div>
-            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full border border-line bg-ivory" /> Hospital</div>
+            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full border-2 border-chestnut bg-white" /> Hospital</div>
             <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 bg-teal [clip-path:polygon(25%_0,75%_0,100%_50%,75%_100%,25%_100%,0_50%)]" /> Settlement</div>
             <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rotate-45 bg-green" /> Team · <span className="h-2.5 w-2.5 rotate-45 bg-copper" /> en route</div>
             <div className="flex items-center gap-2"><span className="w-4 border-t-2 border-dashed border-chestnut" /> Blocked road</div>
@@ -114,14 +114,14 @@ export default function MapPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 xl:max-h-[calc(100dvh-208px)] xl:overflow-y-auto">
           <AnimatePresence>
             {blockedOps.map((o) => (
               <motion.div key={o.emergency_id} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                className="rounded-xl border border-ochre/50 bg-ochre/10 p-3.5 text-sm">
+                className="rounded-xl border border-ochre/50 bg-ochre/10 p-3 text-sm">
                 <div className="font-medium">Route blocked for <span className="num">{o.emergency_id}</span></div>
                 <div className="mt-0.5 text-[13px] text-muted">{o.team} stopped near {byId.get(o.last_vertex)?.name}.</div>
-                <Button size="sm" className="mt-2.5" icon={<Route size={13} />} onClick={() => actions.reroute(o.emergency_id)} disabled={busy}>Recalculate with Dijkstra</Button>
+                <Button size="sm" className="mt-2" icon={<Route size={13} />} onClick={() => actions.reroute(o.emergency_id)} disabled={busy}>Recalculate with Dijkstra</Button>
               </motion.div>
             ))}
           </AnimatePresence>
@@ -173,7 +173,7 @@ export default function MapPage() {
           </Panel>
 
           <Panel eyebrow={`${open.length} open · by priority`} title="Emergencies" bodyClass="p-2">
-            <ul className="max-h-[330px] overflow-y-auto">
+            <ul className="max-h-[360px] overflow-y-auto">
               {open.map((e) => {
                 const active = e.id === selectedEmergency;
                 return (
@@ -196,7 +196,7 @@ export default function MapPage() {
                   <p className="mt-2"><Layers size={12} className="mr-1 inline text-chestnut" />{selOp.team}: {selOp.route_names.join(" → ")} <span className="num text-muted">({selOp.distance} km)</span></p>
                 ) : (
                   <>
-                    <Button size="sm" className="mt-2.5" icon={<Route size={13} />} onClick={() => previewRoute(selEm.id)}>Preview nearest-team route</Button>
+                    <Button size="sm" className="mt-2" icon={<Route size={13} />} onClick={() => previewRoute(selEm.id)}>Preview nearest-team route</Button>
                     {preview?.id === selEm.id && <p className="mt-2 text-teal">{preview.text}</p>}
                   </>
                 )}

@@ -52,14 +52,14 @@ export default function Emergencies() {
 
       <div className="mb-6"><CoordinatorActions /></div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
         <div className="space-y-6">
           <Panel bodyClass="p-0">
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
               <form onSubmit={search} className="relative min-w-[240px] flex-1">
                 <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input className="input num pl-9 pr-24" placeholder="Search by ID, e.g. EM-1004" value={query} onChange={(e) => setQuery(e.target.value)} />
-                <button type="submit" className="absolute right-1.5 top-1/2 inline-flex h-7 -translate-y-1/2 items-center gap-1 rounded-md bg-charcoal px-2.5 text-xs font-medium text-white">
+                <button type="submit" className="absolute right-1.5 top-1/2 inline-flex h-7 -translate-y-1/2 items-center gap-1 rounded-md bg-charcoal px-2 text-xs font-medium text-white">
                   <Hash size={12} /> Hash lookup
                 </button>
               </form>

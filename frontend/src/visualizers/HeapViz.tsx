@@ -123,13 +123,13 @@ export default function HeapViz() {
                   className="absolute -translate-x-1/2 -translate-y-1/2">
                   <div className="flex w-[86px] flex-col items-center rounded-lg border-2 bg-white px-1.5 py-1 shadow-sm transition-colors"
                     style={{ borderColor: frame.hi.includes(i) ? hiColor : "#E5DFD4" }}>
-                    <span className="num text-[12px] font-semibold">{c.id}</span>
-                    <span className="flex items-center gap-1 text-[10.5px]" style={{ color: SEVERITY_COLOR[c.severity] }}>
+                    <span className="num text-xs font-semibold">{c.id}</span>
+                    <span className="flex items-center gap-1 text-xs" style={{ color: SEVERITY_COLOR[c.severity] }}>
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: SEVERITY_COLOR[c.severity] }} />
                       <span className="num">{-c.priority}</span>
                     </span>
                   </div>
-                  <div className="num mt-0.5 text-center text-[10px] text-muted">[{i}]</div>
+                  <div className="num mt-0.5 text-center text-xs text-muted">[{i}]</div>
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -140,7 +140,7 @@ export default function HeapViz() {
             <div className="eyebrow mb-2">Underlying array (key = −priority, seq)</div>
             <div className="flex flex-wrap gap-1">
               {arr.map((c, i) => (
-                <motion.div key={i} layout className="flex w-[74px] flex-col items-center rounded-md border px-1 py-1 text-[11px]"
+                <motion.div key={i} layout className="flex w-[74px] flex-col items-center rounded-md border px-1 py-1 text-xs"
                   style={{ borderColor: frame.hi.includes(i) ? hiColor : "#E5DFD4", background: frame.hi.includes(i) ? `${hiColor}14` : "#fff" }}>
                   <span className="num text-muted">{i}</span>
                   <span className="num font-semibold">{c ? c.id.replace("EM-", "") : "∅"}</span>
@@ -164,7 +164,7 @@ export default function HeapViz() {
         {scenario && (
           <div className="panel p-4">
             <div className="eyebrow mb-2">Before → after</div>
-            <div className="space-y-1.5 text-[12px]">
+            <div className="space-y-1.5 text-xs">
               <div><span className="text-muted">before </span><span className="num">[{scenario.before.map((h) => h.emergency_id.replace("EM-", "")).join(", ")}]</span></div>
               <div><span className="text-muted">after&nbsp;&nbsp; </span><span className="num">[{scenario.after.map((h) => h.emergency_id.replace("EM-", "")).join(", ")}]</span></div>
             </div>

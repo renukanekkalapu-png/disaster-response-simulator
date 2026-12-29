@@ -36,13 +36,13 @@ export function Button({
   );
 }
 
-export function Panel({ title, eyebrow, action, children, className = "", bodyClass = "p-5" }: {
+export function Panel({ title, eyebrow, action, children, className = "", bodyClass = "p-4" }: {
   title?: ReactNode; eyebrow?: string; action?: ReactNode; children: ReactNode; className?: string; bodyClass?: string;
 }) {
   return (
     <section className={`panel ${className}`}>
       {(title || action) && (
-        <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-line px-4 py-3">
           <div>
             {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
             {title && <h3 className="text-lg font-medium leading-tight">{title}</h3>}
@@ -75,7 +75,7 @@ const STATUS_STYLE: Record<EmergencyStatus, string> = {
   Completed: "text-green bg-green/10",
 };
 
-export function StatusBadge({ status }: { status: EmergencyStatus }) {
+export function StatusBadge({ status, onScene = false }: { status: EmergencyStatus; onScene?: boolean }) {
   return (
     <motion.span
       key={status}
@@ -84,7 +84,7 @@ export function StatusBadge({ status }: { status: EmergencyStatus }) {
       className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[status]}`}
     >
       {status === "In Progress" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-chestnut" />}
-      {status}
+      {onScene ? "On scene" : status}
     </motion.span>
   );
 }
@@ -121,11 +121,11 @@ export function PageHeader({ eyebrow, title, description, actions }: {
   eyebrow: string; title: string; description?: string; actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
-        <div className="eyebrow mb-2">{eyebrow}</div>
-        <h1 className="text-[34px] font-normal leading-[1.1]">{title}</h1>
-        {description && <p className="mt-2 text-[15px] leading-relaxed text-muted">{description}</p>}
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-4xl">
+        <div className="eyebrow mb-1">{eyebrow}</div>
+        <h1 className="text-[28px] font-normal leading-tight">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

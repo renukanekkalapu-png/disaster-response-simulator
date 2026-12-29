@@ -5,7 +5,7 @@ import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
 import type { DijkstraResult, DijkstraStep } from "../types/api";
-import { Callout, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
+import { Callout, LAB_GRAPH_HEIGHT, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
 
 interface Frame {
   dist: (number | null)[];
@@ -77,12 +77,12 @@ export default function DijkstraViz() {
       summary={<>Repeatedly finalises the unvisited vertex with the smallest tentative distance, then relaxes its open roads. Predecessors rebuild the route. Blocked roads are never relaxed. This implementation scans an array for the minimum.</>}
       complexity={[{ label: "Time", value: "O(V² + E)" }, { label: "Space", value: "O(V)" }, { label: "With a binary heap", value: "O((V+E) log V)" }]}
       controls={<div className="space-y-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-[13px]"><span className="mb-1 block text-muted">Start</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-[13px]"><span className="text-muted">Start</span>
             <select className="input w-auto" value={source} onChange={(e) => setSource(Number(e.target.value))}>
               {state.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select></label>
-          <label className="text-[13px]"><span className="mb-1 block text-muted">Destination</span>
+          <label className="flex items-center gap-2 text-[13px]"><span className="text-muted">Destination</span>
             <select className="input w-auto" value={target} onChange={(e) => setTarget(Number(e.target.value))}>
               {state.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select></label>
@@ -93,7 +93,7 @@ export default function DijkstraViz() {
         <PlayerControls player={player} count={steps.length} />
       </div>}
       visual={result && frame ? (
-        <GraphCanvas locations={state.locations} roads={state.roads} height={470}
+        <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT}
           path={done && result.reachable ? result.path : undefined}
           nodeStyle={(id) => {
             const d = frame.dist[id];
@@ -131,7 +131,7 @@ export default function DijkstraViz() {
         {frame && (
           <div className="panel p-4">
             <div className="eyebrow mb-2">dist[] and prev[]</div>
-            <table className="w-full text-[12.5px]">
+            <table className="w-full text-[13px]">
               <tbody>
                 {state.locations.map((l) => (
                   <tr key={l.id} className={`border-b border-line/60 last:border-0 ${frame.visited.has(l.id) ? "" : "text-muted"}`}>

@@ -14,7 +14,7 @@ export function Toasts() {
           const Icon = ICON[t.tone];
           return (
             <motion.div key={t.id} layout initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }}
-              className="pointer-events-auto flex gap-3 rounded-xl border border-line bg-white p-3.5 shadow-lg shadow-charcoal/10">
+              className="pointer-events-auto flex gap-3 rounded-xl border border-line bg-white p-3 shadow-lg shadow-charcoal/10">
               <Icon size={18} className={`mt-0.5 shrink-0 ${COLOR[t.tone]}`} />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">{t.title}</div>

@@ -4,7 +4,7 @@ import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
 import type { GraphData, Road } from "../types/api";
-import { Callout, LabSection, PlayerControls, StepLog, useTracePlayer } from "./common";
+import { Callout, LAB_GRAPH_HEIGHT, LabSection, PlayerControls, StepLog, useTracePlayer } from "./common";
 
 export default function GraphViz() {
   const { state, actions, busy } = useSim();
@@ -34,7 +34,7 @@ export default function GraphViz() {
       complexity={[{ label: "Add vertex", value: "O(1)" }, { label: "Add / find edge", value: "O(deg)" }, { label: "Neighbours", value: "O(deg)" }, { label: "Space", value: "O(V + E)" }]}
       controls={<PlayerControls player={player} count={edges.length} />}
       visual={
-        <GraphCanvas locations={graph.locations} roads={graph.roads} height={470}
+        <GraphCanvas locations={graph.locations} roads={graph.roads} height={LAB_GRAPH_HEIGHT}
           selectedNode={vertex}
           onNodeClick={setVertex}
           onEdgeClick={toggle}
@@ -65,7 +65,7 @@ export default function GraphViz() {
           <div className="max-h-[340px] space-y-1 overflow-y-auto">
             {graph.adjacency.map((a) => (
               <button key={a.vertex} onClick={() => setVertex(a.vertex)}
-                className={`flex w-full flex-wrap items-center gap-1 rounded-md px-2 py-1 text-left text-[11.5px] ${a.vertex === vertex ? "bg-copper/10" : "hover:bg-paper"}`}>
+                className={`flex w-full flex-wrap items-center gap-1 rounded-md px-2 py-1 text-left text-xs ${a.vertex === vertex ? "bg-copper/10" : "hover:bg-paper"}`}>
                 <span className="num w-7 font-semibold">[{a.vertex}]</span>
                 {a.edges.map((e, i) => (
                   <span key={i} className={`num rounded border px-1 ${e.blocked ? "border-chestnut/40 text-chestnut line-through" : "border-line"} ${a.vertex === vertex && cur?.to === e.to ? "border-ochre bg-ochre/20" : ""}`}>

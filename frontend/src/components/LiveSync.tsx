@@ -39,9 +39,9 @@ export function SyncIndicator() {
         <span className={`relative inline-flex h-2 w-2 rounded-full ${live ? "bg-green" : "bg-ochre"}`} />
       </span>
       {live ? "Live sync" : connected ? "Sync reconnecting" : "Backend disconnected"}
-      {live && (
-        <span className="font-normal text-charcoal/60">
-          · {last && sync.lastEventAt ? `${SOURCE_LABEL[last.source] ?? last.source} ${ago(sync.lastEventAt, now)}` : "no events yet"}
+      {live && last && sync.lastEventAt && (
+        <span className="font-normal text-charcoal/70">
+          · {SOURCE_LABEL[last.source] ?? last.source} {ago(sync.lastEventAt, now)}
         </span>
       )}
     </span>
@@ -64,7 +64,7 @@ export function ActivityFeed({ limit = 7 }: { limit?: number }) {
   const now = useNow(5000);
   const items = [...activity].filter((e) => e.source !== "SIMULATION" || e.ok).reverse().slice(0, limit);
   return (
-    <div className="panel p-5">
+    <div className="panel p-4">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <div className="eyebrow">Live activity</div>
@@ -82,12 +82,12 @@ export function ActivityFeed({ limit = 7 }: { limit?: number }) {
         <ul className="divide-y divide-line/70">
           {items.map((e) => (
             <li key={e.seq} className="flex items-start gap-3 py-2 text-[13px] leading-snug">
-              <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ${
+              <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
                 e.source === "TERMINAL" ? "bg-ochre/15 text-[#7a6b0e]" : e.source === "FRONTEND" ? "bg-teal/12 text-teal" : "bg-charcoal/5 text-muted"}`}>
                 <SourceIcon source={e.source} /> {SOURCE_LABEL[e.source] ?? e.source}
               </span>
               <span className={`flex-1 ${e.ok ? "" : "text-chestnut"}`}>{line(e)}</span>
-              <span className="num shrink-0 text-[11px] text-muted">{ago(e.timestamp, now)}</span>
+              <span className="num shrink-0 text-xs text-muted">{ago(e.timestamp, now)}</span>
             </li>
           ))}
         </ul>

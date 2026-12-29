@@ -22,7 +22,7 @@ export default function Teams() {
     <>
       <PageHeader eyebrow="Resources" title="Rescue teams"
         description="Greedy selection considers only teams marked Available. A team on an operation is locked until its rescue is completed." />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <Panel bodyClass="p-0">
           <table className="w-full text-sm">
             <thead>

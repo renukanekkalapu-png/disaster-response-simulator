@@ -6,6 +6,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useSim } from "../state/SimulationContext";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Button } from "./ui";
 import { ReportEmergencyModal } from "./ReportEmergencyModal";
 import { Toasts } from "./Toasts";
@@ -37,7 +38,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           {!collapsed && (
             <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }} className="whitespace-nowrap">
               <div className="font-serif text-[17px] leading-none">Kestrel Command</div>
-              <div className="mt-1 text-[11px] tracking-wide text-ivory/50">Disaster Response Simulator</div>
+              <div className="mt-1 text-xs tracking-wide text-ivory/50">Disaster Response Simulator</div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -114,7 +115,7 @@ function Notifications() {
         aria-label="Notifications">
         <Bell size={17} strokeWidth={1.75} />
         {unread > 0 && !open && (
-          <span className="num absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-chestnut px-1 text-[10px] font-semibold text-white">
+          <span className="num absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-chestnut px-1 text-xs font-semibold text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -130,10 +131,10 @@ function Notifications() {
             <ul className="max-h-[380px] overflow-y-auto py-1">
               {events.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">No events yet.</li>}
               {events.map((e) => (
-                <li key={e.id} className="flex gap-3 px-4 py-2.5 text-[13px] leading-snug hover:bg-paper">
-                  <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${dot[e.level]}`} />
+                <li key={e.id} className="flex gap-3 px-4 py-2 text-[13px] leading-snug hover:bg-paper">
+                  <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${dot[e.level]}`} />
                   <span className="flex-1">{e.text}</span>
-                  <span className="num shrink-0 text-[11px] text-muted">T+{e.tick}</span>
+                  <span className="num shrink-0 text-xs text-muted">T+{e.tick}</span>
                 </li>
               ))}
             </ul>
@@ -189,13 +190,13 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <OfflineBanner />
-        <main className={`min-h-0 flex-1 ${location.pathname === "/replay" ? "overflow-y-auto bg-[#1B1C1A]" : "topo-bg overflow-y-auto"}`}>
+        <main className={`min-h-0 flex-1 ${location.pathname === "/replay" ? "overflow-y-auto bg-[#1B1C1A]" : "topo-bg overflow-y-auto [scrollbar-gutter:stable]"}`}>
           <AnimatePresence mode="wait">
             <motion.div key={location.pathname}
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className={location.pathname === "/replay" ? "h-full" : "mx-auto max-w-[1440px] px-6 py-8 lg:px-10"}>
-              {children}
+              className={location.pathname === "/replay" ? "h-full" : "mx-auto max-w-[1440px] px-6 py-6 lg:px-8"}>
+              <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </main>

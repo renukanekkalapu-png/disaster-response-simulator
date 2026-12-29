@@ -5,7 +5,7 @@ import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
 import type { BFSResult } from "../types/api";
-import { Callout, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
+import { Callout, LAB_GRAPH_HEIGHT, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
 
 const LEVEL_COLORS = ["#292B28", "#356A48", "#3E7D7D", "#B56928", "#9B4A25", "#77766F", "#C6AF21"];
 
@@ -57,8 +57,8 @@ export default function BFSViz() {
       summary={<>Explores the road network level by level from a start location using the linked-list queue from <span className="num">queue.c</span>. Only open roads are followed, so it shows exactly which places rescue teams can reach.</>}
       complexity={[{ label: "Time", value: "O(V + E)" }, { label: "Space", value: "O(V)" }]}
       controls={<div className="space-y-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-[13px]"><span className="mb-1 block text-muted">Start location</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-[13px]"><span className="text-muted">Start location</span>
             <select className="input w-auto" value={source} onChange={(e) => { const v = Number(e.target.value); setSource(v); run(v); }}>
               {state.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select></label>
@@ -68,7 +68,7 @@ export default function BFSViz() {
         <PlayerControls player={player} count={steps.length} />
       </div>}
       visual={result && f ? (
-        <GraphCanvas locations={state.locations} roads={state.roads} height={470} showWeights={false}
+        <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} showWeights={false}
           nodeStyle={(id) => {
             const lvl = f.discovered.get(id);
             if (lvl === undefined) return done ? { dim: true } : { fill: "#D8D0C2" };
@@ -87,20 +87,20 @@ export default function BFSViz() {
         <div className="panel p-4">
           <div className="mb-2 flex items-center justify-between"><span className="eyebrow">Queue</span><span className="num text-xs text-muted">size {f?.queue.length ?? 0}</span></div>
           <div className="flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-lg bg-paper p-2">
-            <span className="eyebrow text-[10px]">Front</span>
+            <span className="eyebrow text-xs">Front</span>
             <AnimatePresence initial={false}>
               {f?.queue.map((v) => (
                 <motion.span key={v} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -12 }}
-                  className="rounded-md border border-line bg-white px-2 py-1 text-[12px]">{name(v)}</motion.span>
+                  className="rounded-md border border-line bg-white px-2 py-1 text-xs">{name(v)}</motion.span>
               ))}
             </AnimatePresence>
-            <span className="eyebrow ml-auto text-[10px]">Rear</span>
+            <span className="eyebrow ml-auto text-xs">Rear</span>
           </div>
         </div>
         <div className="panel p-4">
           <div className="eyebrow mb-2">Visiting order</div>
           <div className="flex flex-wrap gap-1.5">
-            {f?.order.map((v, i) => <span key={v} className="rounded-md bg-charcoal/5 px-2 py-0.5 text-[12px]"><span className="num text-muted">{i + 1}.</span> {name(v)}</span>)}
+            {f?.order.map((v, i) => <span key={v} className="rounded-md bg-charcoal/5 px-2 py-0.5 text-xs"><span className="num text-muted">{i + 1}.</span> {name(v)}</span>)}
           </div>
         </div>
         {done && result && (

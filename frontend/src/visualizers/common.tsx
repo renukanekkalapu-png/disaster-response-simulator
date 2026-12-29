@@ -76,7 +76,7 @@ export function Complexity({ items }: { items: { label: string; value: string }[
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((c) => (
-        <span key={c.label} className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-2.5 py-1 text-xs">
+        <span key={c.label} className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-2 py-1 text-xs">
           <span className="text-muted">{c.label}</span>
           <span className="num font-semibold text-charcoal">{c.value}</span>
         </span>
@@ -97,7 +97,7 @@ export function StepLog({ lines, index, empty = "Run an operation to see its tra
     <ol ref={ref} className="relative max-h-[300px] space-y-0.5 overflow-y-auto pr-1">
       {lines.map((l, i) => (
         <li key={i} data-i={i}
-          className={`flex gap-2.5 rounded-md px-2.5 py-1.5 text-[12.5px] leading-snug transition-colors ${i === index ? "bg-charcoal text-white" : i < index ? "text-charcoal" : "text-muted/70"}`}>
+          className={`flex gap-2.5 rounded-md px-2 py-1.5 text-[13px] leading-snug transition-colors ${i === index ? "bg-charcoal text-white" : i < index ? "text-charcoal" : "text-muted"}`}>
           <span className={`num w-6 shrink-0 text-right ${i === index ? "text-white/60" : "text-muted"}`}>{i + 1}</span>
           <span>{l}</span>
         </li>
@@ -106,25 +106,32 @@ export function StepLog({ lines, index, empty = "Run an operation to see its tra
   );
 }
 
+/** Height of a graph in the Lab: fills whatever the title, tabs and controls leave free. */
+export const LAB_GRAPH_HEIGHT = "max(340px, calc(100dvh - 344px))";
+
 export function LabSection({ title, summary, complexity, controls, visual, side, source }: {
   title: string; summary: ReactNode; complexity: { label: string; value: string }[];
   controls?: ReactNode; visual: ReactNode; side: ReactNode; source?: string;
 }) {
   return (
-    <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+    <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
       <div className="min-w-0 space-y-4">
-        <div className="panel p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="max-w-2xl">
-              <h2 className="text-2xl">{title}</h2>
-              <div className="mt-1.5 text-[14px] leading-relaxed text-muted">{summary}</div>
-            </div>
-            {source && <span className="num rounded-md bg-charcoal px-2 py-1 text-[11px] text-ivory/90">{source}</span>}
+        {/* title, controls and animation share one card so they are visible together on a laptop screen */}
+        <div className="panel overflow-hidden p-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 className="text-xl">{title}</h2>
+            <Complexity items={complexity} />
           </div>
-          <div className="mt-4"><Complexity items={complexity} /></div>
-          {controls && <div className="mt-4 border-t border-line pt-4">{controls}</div>}
+          {controls && <div className="mt-3">{controls}</div>}
+          <div className="mt-3 border-t border-line pt-1">{visual}</div>
         </div>
-        <div className="panel overflow-hidden p-4">{visual}</div>
+        <div className="panel p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="eyebrow">How it works</span>
+            {source && <span className="num rounded-md bg-charcoal px-2 py-1 text-xs text-ivory">{source}</span>}
+          </div>
+          <div className="text-sm leading-relaxed text-muted">{summary}</div>
+        </div>
       </div>
       <div className="space-y-4">{side}</div>
     </div>
@@ -136,7 +143,7 @@ export function Callout({ children, tone = "info" }: { children: ReactNode; tone
   return (
     <AnimatePresence mode="wait">
       <motion.div key={String(children)} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-        className={`rounded-lg border px-3.5 py-2.5 text-[13px] leading-relaxed ${cls}`}>
+        className={`rounded-lg border px-3 py-2 text-[13px] leading-relaxed ${cls}`}>
         {children}
       </motion.div>
     </AnimatePresence>

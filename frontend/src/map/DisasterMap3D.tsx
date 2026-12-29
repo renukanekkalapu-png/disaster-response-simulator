@@ -1,9 +1,10 @@
-import { Html, Line, OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
+import { Line, OrbitControls } from "@react-three/drei";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Line2 } from "three-stdlib";
 import { SEVERITY_COLOR } from "../components/ui";
+import { MapLabel } from "./MapLabel";
 import type { Emergency, Location, Operation, Road, Team } from "../types/api";
 import { buildTerrainGeometry, drapedLine, groundAt, TERRAIN_D, TERRAIN_W, toWorld, WATER_LEVEL } from "./terrain";
 
@@ -69,12 +70,12 @@ function RoadLine({ road, a, b, selected, hovered, onHover, onClick, onRoute }: 
           <mesh rotation={[0, -Math.PI / 4, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color="#9B4A25" /></mesh>
         </group>
       )}
-      {/* always mounted (toggling drei <Html> mid-render triggers root-unmount warnings) */}
-      <Html position={[mid[0], mid[1] + 0.45, mid[2]]} center style={{ pointerEvents: "none" }}>
-        <div className={`whitespace-nowrap rounded-md bg-charcoal px-2 py-1 text-[11px] text-white shadow transition-opacity ${hovered || selected ? "opacity-100" : "opacity-0"}`}>
-          <span className="num">{road.code}</span> · {a.name} – {b.name} · <span className="num">{road.distance} km</span> · {road.status}
-        </div>
-      </Html>
+      {(hovered || selected) && (
+        <group position={[mid[0], mid[1], mid[2]]}>
+          <MapLabel front y={0.45} text={`${road.code} · ${a.name} to ${b.name} · ${road.distance} km · ${road.status}`}
+            className="rounded-md bg-charcoal px-2 py-1 text-xs text-white shadow" />
+        </group>
+      )}
     </group>
   );
 }
@@ -148,11 +149,8 @@ function LocationMarker({ loc, selected, hovered, onHover, onClick, emergencyCou
           <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.45, 0.55, 40]} /><meshBasicMaterial color="#292B28" /></mesh>
         )}
       </group>
-      <Html position={[0, 0.95, 0]} center distanceFactor={14} style={{ pointerEvents: "none" }} zIndexRange={[10, 0]}>
-        <div className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-medium shadow-sm transition ${hovered || selected ? "bg-charcoal text-white" : "bg-white/90 text-charcoal"}`}>
-          {loc.name}{emergencyCount > 0 && <span className="num ml-1.5 text-chestnut">●{emergencyCount}</span>}
-        </div>
-      </Html>
+      <MapLabel y={0.95} text={loc.name} count={emergencyCount}
+        className={`rounded-md px-2 py-0.5 text-xs font-medium shadow-sm ${hovered || selected ? "bg-charcoal text-white" : "bg-white/90 text-charcoal"}`} />
     </group>
   );
 }
@@ -176,9 +174,7 @@ function EmergencyBeacon({ em, x, z, selected, onClick }: { em: Emergency; x: nu
         <ringGeometry args={[0.32, 0.4, 40]} />
         <meshBasicMaterial color={color} transparent opacity={0.6} depthWrite={false} />
       </mesh>
-      <Html position={[0, height + 0.4, 0]} center distanceFactor={14} style={{ pointerEvents: "none" }}>
-        <div className={`num whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-semibold text-white transition-opacity ${selected ? "opacity-100" : "opacity-0"}`} style={{ background: color }}>{em.id}</div>
-      </Html>
+      {selected && <MapLabel y={height + 0.4} text={em.id} color={color} className="num rounded-md px-2 py-0.5 text-xs font-semibold text-white" />}
     </group>
   );
 }
@@ -195,13 +191,23 @@ function TeamMarker({ x, z, color, label }: { x: number; z: number; color: strin
   return (
     <group ref={ref} position={[x, groundAt(x, z) + 0.42, z]}>
       <mesh><octahedronGeometry args={[0.16]} /><meshStandardMaterial color={color} roughness={0.4} /></mesh>
-      {label && (
-        <Html position={[0, 0.38, 0]} center distanceFactor={14} style={{ pointerEvents: "none" }}>
-          <div className="whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-white" style={{ background: color }}>{label}</div>
-        </Html>
-      )}
+      {label && <MapLabel y={-0.55} text={label} color={color} className="rounded px-1.5 py-0.5 text-xs font-semibold text-white" />}
     </group>
   );
+}
+
+const BASE_FOV = 41, BASE_ASPECT = 1.2;
+
+/** Widens the view when the panel is tall and narrow, so places at the edges are never cut off. */
+function FitWidth() {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const { width, height } = useThree((s) => s.size);
+  useLayoutEffect(() => {
+    const half = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * Math.max(1, BASE_ASPECT / (width / height));
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(half));
+    camera.updateProjectionMatrix();
+  }, [camera, width, height]);
+  return null;
 }
 
 export default function DisasterMap3D(props: MapProps) {
@@ -232,7 +238,7 @@ export default function DisasterMap3D(props: MapProps) {
   const idleCount = new Map<number, number>();
 
   return (
-    <Canvas camera={{ position: [0, 20, 18.5], fov: 41 }} dpr={[1, 2]} onPointerMissed={() => onSelect(null)}
+    <Canvas className="isolate" camera={{ position: [0, 20, 18.5], fov: BASE_FOV }} dpr={[1, 2]} onPointerMissed={() => onSelect(null)}
       gl={{ antialias: true, preserveDrawingBuffer: false }}>
       <color attach="background" args={["#F5F1E9"]} />
       <fog attach="fog" args={["#F5F1E9", 28, 52]} />
@@ -270,7 +276,9 @@ export default function DisasterMap3D(props: MapProps) {
         const op = opByTeam.get(t.id);
         if (op) {
           const [x, z] = toWorld(op.position.x, op.position.y);
-          return <TeamMarker key={t.id} x={x} z={z} color="#B56928" label={t.name.replace(" Unit", "")} />;
+          // once on scene, park in front of the place so the team tag never covers its name
+          const [ox, oz] = op.arrived ? [-0.7, 0.7] : [0, 0];
+          return <TeamMarker key={t.id} x={x + ox} z={z + oz} color="#B56928" label={t.name.replace(" Unit", "")} />;
         }
         const l = byId.get(t.location_id);
         if (!l) return null;
@@ -281,6 +289,7 @@ export default function DisasterMap3D(props: MapProps) {
         return <TeamMarker key={t.id} x={x + Math.cos(ang) * 0.6} z={z + Math.sin(ang) * 0.6} color="#356A48" />;
       })}
 
+      <FitWidth />
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={8} maxDistance={34}
         maxPolarAngle={Math.PI / 2.25} minPolarAngle={0.15} target={[0, 0, 0.8]} />
     </Canvas>

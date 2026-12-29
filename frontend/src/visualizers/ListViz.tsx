@@ -69,7 +69,7 @@ export default function ListViz() {
         <div className="min-h-[260px] overflow-x-auto py-6">
           <div className="flex min-w-max items-center gap-1">
             <div className="mr-1 flex flex-col items-center">
-              <span className="eyebrow text-[10px]">Head</span>
+              <span className="eyebrow text-xs">Head</span>
               <ArrowRight size={18} className="text-charcoal" />
             </div>
             <AnimatePresence initial={false}>
@@ -80,12 +80,12 @@ export default function ListViz() {
                   <motion.div key={n.emergency_id + n.index} layout initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-1">
                     <div className="flex overflow-hidden rounded-lg border-2 bg-white transition-colors" style={{ borderColor: color }}>
                       <div className="w-[170px] px-3 py-2">
-                        <div className="flex items-center justify-between"><span className="num text-[13px] font-semibold">{n.emergency_id}</span><span className="num text-[10px] text-muted">#{n.index}</span></div>
-                        <div className="text-[12px]">{n.team}</div>
-                        <div className="mt-0.5 line-clamp-2 text-[10.5px] leading-snug text-muted">{n.route.split(" -> ").join(" → ")}</div>
-                        <div className="mt-1 text-[10.5px] font-medium text-green">{n.status}</div>
+                        <div className="flex items-center justify-between"><span className="num text-[13px] font-semibold">{n.emergency_id}</span><span className="num text-xs text-muted">#{n.index}</span></div>
+                        <div className="text-xs">{n.team}</div>
+                        <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted">{n.route.split(" -> ").join(" → ")}</div>
+                        <div className="mt-1 text-xs font-medium text-green">{n.status}</div>
                       </div>
-                      <div className="num flex w-8 items-center justify-center border-l border-line bg-paper text-[9px] text-muted [writing-mode:vertical-rl]">next</div>
+                      <div className="num flex w-8 items-center justify-center border-l border-line bg-paper text-xs text-muted [writing-mode:vertical-rl]">next</div>
                     </div>
                     <ArrowRight size={18} className="text-muted" />
                   </motion.div>

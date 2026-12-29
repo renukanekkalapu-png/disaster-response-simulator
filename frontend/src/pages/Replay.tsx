@@ -226,7 +226,7 @@ export default function Replay() {
           </AnimatePresence>
           <Legend />
           {mode === "replay" && (
-            <div className="pointer-events-none absolute right-4 top-4 rounded-md px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.14em]"
+            <div className="pointer-events-none absolute right-4 top-4 rounded-md px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em]"
               style={{ background: "rgba(181,105,40,0.16)", color: "#E2A36A", border: "1px solid rgba(181,105,40,0.4)" }}>
               Historical replay · read-only
             </div>
@@ -262,7 +262,7 @@ function Header({ mode, view, frame, onLive, framesCount }: {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-5 py-3" style={{ borderColor: C.line }}>
       <div>
-        <div className="text-[11px] uppercase tracking-[0.16em]" style={{ color: C.muted }}>Kestrel Valley · Disaster Replay</div>
+        <div className="text-xs uppercase tracking-[0.16em]" style={{ color: C.muted }}>Kestrel Valley · Disaster Replay</div>
         <h1 className="font-serif text-xl leading-tight" style={{ color: C.text }}>Live emergency simulation</h1>
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -282,11 +282,11 @@ function Header({ mode, view, frame, onLive, framesCount }: {
         )}
         <div className="text-right">
           <div className="font-mono text-lg leading-none tabular-nums" style={{ color: C.text }}>T+{view?.tick ?? 0}</div>
-          <div className="mt-1 text-[11px]" style={{ color: C.muted }}>
+          <div className="mt-1 text-xs" style={{ color: C.muted }}>
             {mode === "replay" && frame ? `recorded ${clock(frame.time)}` : `simulation ${view?.status ?? "-"}`}
           </div>
         </div>
-        <div className="hidden text-right text-[11px] sm:block" style={{ color: C.muted }}>
+        <div className="hidden text-right text-xs sm:block" style={{ color: C.muted }}>
           <div>{framesCount} recorded frames</div>
           <div>1 tick = 1 km of travel</div>
         </div>
@@ -328,7 +328,7 @@ function ReplayMap({ view, locations, roads, selection, onSelect }: {
     const xs = locations.map((l) => l.x * S), ys = locations.map((l) => l.y * S);
     const pad = 70;
     const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
-    return { x0, y0, w: Math.max(...xs) - x0 + pad, h: Math.max(...ys) - y0 + pad };
+    return { x0, y0, w: Math.max(...xs) - x0 + pad, h: Math.max(...ys) - y0 + pad + 40 };   // extra room keeps the legend off the map
   }, [locations]);
 
   // active incidents grouped per location so markers never overlap
@@ -378,8 +378,8 @@ function ReplayMap({ view, locations, roads, selection, onSelect }: {
             <line x1={a.x * S} y1={a.y * S} x2={b.x * S} y2={b.y * S} stroke={blocked ? C.blocked : C.road}
               strokeWidth={blocked ? 2 : 1.4} strokeDasharray={blocked ? "7 6" : undefined} strokeLinecap="round"
               opacity={blocked ? 0.95 : 0.85} />
-            <text x={mx} y={my - 6} textAnchor="middle" fontSize={11.5} fill={blocked ? C.blocked : "#6E6D66"}
-              className="font-mono">{blocked ? `${r.code} blocked` : `${r.distance} km`}</text>
+            <text x={mx} y={blocked ? my - 8 : my + 5} textAnchor="middle" fontSize={15} fill={blocked ? "#E8705B" : "#B5B2A8"}
+              className="font-mono" stroke={C.bg} strokeWidth={5} strokeLinejoin="round" style={{ paintOrder: "stroke" }}>{blocked ? `${r.code} blocked` : `${r.distance} km`}</text>
           </g>
         );
       })}
@@ -392,7 +392,7 @@ function ReplayMap({ view, locations, roads, selection, onSelect }: {
         <g key={l.id} className="cursor-pointer" onClick={() => onSelect({ kind: "location", id: l.id })}>
           <circle cx={l.x * S} cy={l.y * S} r={18} fill="transparent" />
           <NodeShape loc={l} selected={selection?.kind === "location" && selection.id === l.id} />
-          <text x={l.x * S} y={l.y * S - 16} textAnchor="middle" fontSize={14} fill="#D8D4CB" style={{ paintOrder: "stroke" }}
+          <text x={l.x * S} y={l.y * S - 17} textAnchor="middle" fontSize={17} fontWeight={500} fill="#F5F1E9" style={{ paintOrder: "stroke" }}
             stroke={C.bg} strokeWidth={4} strokeLinejoin="round">{l.name}</text>
         </g>
       ))}
@@ -480,8 +480,8 @@ function Legend() {
   const diamond = (c: string) => <svg width="10" height="10" viewBox="-6 -6 12 12"><path d="M0 -5L5 0L0 5L-5 0Z" fill={c} /></svg>;
   const dot = (c: string) => <span className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />;
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 hidden flex-wrap gap-x-3 gap-y-1 rounded-md px-3 py-2 text-[10.5px] md:flex"
-      style={{ background: "rgba(27,28,26,0.86)", color: C.muted, border: `1px solid ${C.line}`, maxWidth: 560 }}>
+    <div className="pointer-events-none absolute bottom-3 left-3 hidden gap-x-3 whitespace-nowrap rounded-md px-3 py-2 text-xs md:flex"
+      style={{ background: "rgba(27,28,26,0.86)", color: C.muted, border: `1px solid ${C.line}` }}>
       {item(diamond(C.critical), "Critical")}
       {item(diamond(C.high), "High")}
       {item(diamond(C.medium), "Medium")}
@@ -558,7 +558,7 @@ function Inspector({ view, selection, locations, roads, onClose }: {
       style={{ background: "rgba(35,36,33,0.97)", border: `1px solid ${C.line}` }}>
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <div className="text-[10.5px] uppercase tracking-[0.14em]" style={{ color: C.muted }}>{selection.kind}</div>
+          <div className="text-xs uppercase tracking-[0.14em]" style={{ color: C.muted }}>{selection.kind}</div>
           <div className="font-serif text-lg leading-tight">{title}</div>
         </div>
         <button onClick={onClose} aria-label="Close" className="rounded p-1 transition hover:bg-white/5" style={{ color: C.muted }}><X size={15} /></button>
@@ -582,7 +582,7 @@ function Inspector({ view, selection, locations, roads, onClose }: {
 function Section({ title, icon, children, aside }: { title: string; icon: ReactNode; children: ReactNode; aside?: ReactNode }) {
   return (
     <section className="border-b px-5 py-4" style={{ borderColor: C.line }}>
-      <div className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em]" style={{ color: C.muted }}>
+      <div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em]" style={{ color: C.muted }}>
         {icon}{title}<span className="ml-auto normal-case tracking-normal">{aside}</span>
       </div>
       {children}
@@ -597,8 +597,8 @@ function StatsPanel({ view }: { view: View }) {
   const stats: [string, number, string][] = [
     ["Waiting", waiting, C.high],
     ["In progress", inProgress, C.enroute],
-    ["Teams en route", statuses.filter((s) => s === "En Route").length, C.enroute],
-    ["Teams on scene", statuses.filter((s) => s === "On Scene").length, C.onscene],
+    ["En route", statuses.filter((s) => s === "En Route").length, C.enroute],
+    ["On scene", statuses.filter((s) => s === "On Scene").length, C.onscene],
     ["Completed", view.completed, C.available],
     ["Blocked roads", view.blocked.size, C.blocked],
   ];
@@ -611,7 +611,7 @@ function StatsPanel({ view }: { view: View }) {
               className="font-mono text-[26px] leading-none tabular-nums" style={{ color: value ? color : "#6E6D66" }}>
               {value}
             </motion.div>
-            <div className="mt-1.5 text-[11.5px]" style={{ color: C.muted }}>{label}</div>
+            <div className="mt-1.5 text-xs" style={{ color: C.muted }}>{label}</div>
           </div>
         ))}
       </div>
@@ -623,8 +623,8 @@ function PriorityPanel({ view, locations, onSelect }: { view: View; locations: L
   const byNum = new Map(view.emergencies.map((e) => [e.num, e]));
   const name = (id: number) => locations.find((l) => l.id === id)?.name ?? "";
   return (
-    <Section title="Queue – Highest Priority First" icon={<CircleDot size={13} />} aside={<span>min heap · {view.order.length}</span>}>
-      {view.order.length === 0 && <p className="text-[12.5px]" style={{ color: "#6E6D66" }}>No assessed emergencies waiting.</p>}
+    <Section title="Priority queue" icon={<CircleDot size={13} />} aside={<span>min heap · {view.order.length}</span>}>
+      {view.order.length === 0 && <p className="text-[13px]" style={{ color: "#6E6D66" }}>No assessed emergencies waiting.</p>}
       <ol className="space-y-1">
         {view.order.map((n, i) => {
           const e = byNum.get(n);
@@ -634,23 +634,23 @@ function PriorityPanel({ view, locations, onSelect }: { view: View; locations: L
             <motion.li layout key={n} onClick={() => onSelect(n)}
               className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-[13px] transition hover:bg-white/[0.04]"
               style={top ? { background: "rgba(210,80,58,0.10)", boxShadow: `inset 2px 0 0 ${SEVERITY_COLOR[e.severity]}` } : undefined}>
-              <span className="w-4 font-mono text-[11px]" style={{ color: C.muted }}>{i + 1}</span>
+              <span className="w-4 font-mono text-xs" style={{ color: C.muted }}>{i + 1}</span>
               <span className="h-2 w-2 rotate-45" style={{ background: SEVERITY_COLOR[e.severity] }} />
               <span className="font-mono">{e.id}</span>
               <span className="min-w-0 flex-1 truncate" style={{ color: C.muted }}>{name(e.loc)}</span>
-              <span className="text-[11px]" style={{ color: SEVERITY_COLOR[e.severity] }}>{top ? "NEXT" : e.severity}</span>
+              <span className="text-xs" style={{ color: SEVERITY_COLOR[e.severity] }}>{top ? "NEXT" : e.severity}</span>
             </motion.li>
           );
         })}
       </ol>
       {view.queue.length > 0 && (
-        <div className="mt-3 border-t pt-3 text-[12px]" style={{ borderColor: C.line, color: C.muted }}>
-          <span className="uppercase tracking-[0.12em] text-[10.5px]">Awaiting assessment (FIFO)</span>
+        <div className="mt-3 border-t pt-3 text-xs" style={{ borderColor: C.line, color: C.muted }}>
+          <span className="uppercase tracking-[0.12em] text-xs">Awaiting assessment (FIFO)</span>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {view.queue.map((n, i) => {
               const e = byNum.get(n);
               return (
-                <button key={n} onClick={() => onSelect(n)} className="rounded px-1.5 py-0.5 font-mono text-[11px] transition hover:brightness-125"
+                <button key={n} onClick={() => onSelect(n)} className="rounded px-1.5 py-0.5 font-mono text-xs transition hover:brightness-125"
                   style={{ border: `1px solid ${C.line}`, color: e ? SEVERITY_COLOR[e.severity] : C.muted }}
                   title={i === 0 ? "Front of the queue" : undefined}>
                   {code(n)}
@@ -667,7 +667,7 @@ function PriorityPanel({ view, locations, onSelect }: { view: View; locations: L
 function StatusBadge({ status }: { status: TeamStatus }) {
   const color = TEAM_COLOR[status];
   return (
-    <span className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] font-medium"
+    <span className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium"
       style={{ color, background: `${color}1F`, border: `1px solid ${color}55` }}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />{status}
     </span>
@@ -687,7 +687,7 @@ function UnitsPanel({ view, locations, onSelect }: { view: View; locations: Loca
               className="grid cursor-pointer grid-cols-[1fr_auto] items-center gap-x-3 rounded-md px-2.5 py-1.5 transition hover:bg-white/[0.04]">
               <div className="min-w-0">
                 <div className="truncate text-[13px]">{t.name}</div>
-                <div className="truncate text-[11.5px]" style={{ color: C.muted }}>
+                <div className="truncate text-xs" style={{ color: C.muted }}>
                   {where}{op ? ` · ${code(op.em)}` : ""}
                 </div>
               </div>
@@ -751,7 +751,7 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
         <div className="flex h-8 items-center rounded-md p-0.5" style={{ border: `1px solid ${C.line}` }} role="group" aria-label="Playback speed">
           {SPEEDS.map((s) => (
             <button key={s} onClick={() => onSpeed(s)} aria-pressed={speed === s}
-              className="h-full rounded px-2.5 font-mono text-[12px] transition"
+              className="h-full rounded px-2.5 font-mono text-xs transition"
               style={speed === s ? { background: "rgba(245,241,233,0.12)", color: C.text } : { color: C.muted }}>
               {s}x
             </button>
@@ -772,7 +772,7 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
               aria-label="Timeline scrubber" className="rp-range absolute inset-0 w-full" />
           </div>
         </div>
-        <div className="w-[150px] text-right font-mono text-[12px] tabular-nums" style={{ color: C.muted }}>
+        <div className="w-[150px] text-right font-mono text-xs tabular-nums" style={{ color: C.muted }}>
           {mode === "live" ? (
             <button onClick={onLive} className="inline-flex items-center gap-1" style={{ color: C.available }}><Radio size={12} /> LIVE</button>
           ) : (
@@ -782,10 +782,10 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
       </div>
 
       <div ref={listRef} className="flex gap-2 overflow-x-auto px-5 pb-3 pt-2.5" style={{ scrollbarWidth: "thin" }}>
-        {!loaded && <span className="py-3 text-[12.5px]" style={{ color: C.muted }}>Loading the recording…</span>}
-        {error && <span className="py-3 text-[12.5px]" style={{ color: C.blocked }}>{error}</span>}
+        {!loaded && <span className="py-3 text-[13px]" style={{ color: C.muted }}>Loading the recording…</span>}
+        {error && <span className="py-3 text-[13px]" style={{ color: C.blocked }}>{error}</span>}
         {loaded && !events.length && !error && (
-          <span className="py-3 text-[12.5px]" style={{ color: C.muted }}>
+          <span className="py-3 text-[13px]" style={{ color: C.muted }}>
             No events recorded yet. Operations from the terminal menu or the frontend will appear here as they happen.
           </span>
         )}
@@ -793,30 +793,30 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
           const active = k === activeEvent;
           return (
             <button key={f.seq} data-ev={k} onClick={() => onSeek(i)}
-              className="group w-[218px] shrink-0 rounded-md px-3 py-2 text-left transition"
+              className="group w-[248px] shrink-0 rounded-md px-3 py-2 text-left transition"
               style={{
                 background: active ? "rgba(245,241,233,0.07)" : "transparent",
                 border: `1px solid ${active ? "#55544E" : C.line}`,
                 opacity: mode === "replay" && i > idx ? 0.5 : 1,
               }}>
-              <div className="flex items-center gap-1.5 font-mono text-[10.5px]" style={{ color: C.muted }}>
+              <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-xs" style={{ color: C.muted }}>
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLOR(f.type) }} />
                 T+{f.tick} · {clock(f.time)}
-                <span className="ml-auto rounded px-1 text-[9.5px] uppercase tracking-wider"
+                <span className="ml-auto rounded px-1 text-xs uppercase tracking-wider"
                   style={{ color: f.source === "TERMINAL" ? "#E2A36A" : f.source === "FRONTEND" ? "#8FBFBF" : C.muted, border: `1px solid ${C.line}` }}>
                   {f.source === "SIMULATION" ? "sim" : f.source.toLowerCase()}
                 </span>
               </div>
-              <div className="mt-1 flex min-w-0 items-baseline gap-1.5 text-[12.5px] font-medium">
+              <div className="mt-1 flex min-w-0 items-baseline gap-1.5 text-[13px] font-medium">
                 <span className="truncate">{eventLabel(f)}</span>
-                {f.entity && <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-normal" style={{ color: C.muted }}>{f.entity}</span>}
+                {f.entity && <span className="shrink-0 whitespace-nowrap font-mono text-xs font-normal" style={{ color: C.muted }}>{f.entity}</span>}
               </div>
-              <div className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug" style={{ color: C.muted }}>{f.text}</div>
+              <div className="mt-0.5 line-clamp-2 text-xs leading-snug" style={{ color: C.muted }}>{f.text}</div>
             </button>
           );
         })}
         {events.length > 0 && mode === "replay" && (
-          <button onClick={onLive} className="flex w-[110px] shrink-0 items-center justify-center gap-1 rounded-md text-[12px]"
+          <button onClick={onLive} className="flex w-[110px] shrink-0 items-center justify-center gap-1 rounded-md text-xs"
             style={{ border: `1px dashed ${C.line}`, color: C.available }}>
             Live <ChevronRight size={13} />
           </button>

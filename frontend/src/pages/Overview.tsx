@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { ArrowUpRight, CheckCircle2, Plus } from "lucide-react";
+import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router";
 import { buildMarkers, CoordinatorActions } from "../components/CoordinatorActions";
 import { ActivityFeed } from "../components/LiveSync";
@@ -11,11 +11,11 @@ import { useSim } from "../state/SimulationContext";
 function Metric({ label, value, tone, sub, i }: { label: string; value: number | string; tone: string; sub?: string; i: number }) {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i }}
-      className="relative overflow-hidden rounded-xl border border-line bg-white px-5 py-4">
+      className="relative overflow-hidden rounded-xl border border-line bg-white px-4 py-3">
       <span className="absolute left-0 top-0 h-full w-[3px]" style={{ background: tone }} />
       <div className="eyebrow">{label}</div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <motion.span key={String(value)} initial={{ opacity: 0.3, y: -4 }} animate={{ opacity: 1, y: 0 }} className="num text-[32px] font-medium leading-none">
+      <div className="mt-1 flex items-baseline gap-2">
+        <motion.span key={String(value)} initial={{ opacity: 0.3, y: -4 }} animate={{ opacity: 1, y: 0 }} className="num text-[28px] font-medium leading-none">
           {value}
         </motion.span>
         {sub && <span className="text-xs text-muted">{sub}</span>}
@@ -25,7 +25,7 @@ function Metric({ label, value, tone, sub, i }: { label: string; value: number |
 }
 
 export default function Overview() {
-  const { state, setReportOpen, actions, setSelectedEmergency, busy } = useSim();
+  const { state, actions, setSelectedEmergency, busy } = useSim();
   const m = state?.metrics;
   const recent = [...(state?.emergencies ?? [])].sort((a, b) => b.seq - a.seq).slice(0, 6);
   const activePath = state?.operations[0]?.route;
@@ -33,11 +33,8 @@ export default function Overview() {
   return (
     <>
       <PageHeader eyebrow="Kestrel Valley flood · Command overview" title="Situation overview"
-        description="The valley is under flood and landslide conditions. Triage incoming reports, prioritise them and dispatch the nearest available team."
-        actions={<>
-          <SimControls />
-          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setReportOpen(true)}>Report emergency</Button>
-        </>} />
+        description="The valley is under flood and landslide conditions. Assess reports, then dispatch the nearest team."
+        actions={<SimControls />} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <Metric i={0} label="Total emergencies" value={m?.total_emergencies ?? "–"} tone="#292B28" />
@@ -47,22 +44,23 @@ export default function Overview() {
         <Metric i={4} label="Completed rescues" value={m?.completed_rescues ?? "–"} tone="#3E7D7D" />
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <CoordinatorActions />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Panel eyebrow="Live graph from the C backend" title="Valley map"
           action={<Link to="/map" className="inline-flex items-center gap-1 text-sm text-teal hover:underline">Open 3D map <ArrowUpRight size={14} /></Link>}
           bodyClass="p-2">
           {state ? (
-            <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)} path={activePath} height={380} compact showWeights={false} />
-          ) : <div className="h-[380px]" />}
+            <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)} path={activePath} height="max(280px, calc(100dvh - 506px))" showWeights={false} />
+          ) : <div className="h-[280px]" />}
           <div className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-3 text-xs text-muted">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-green" /> Rescue centre</span>
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-chestnut" /> Hospital</span>
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rotate-45 bg-green" /> Team (available)</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rotate-45 bg-copper" /> Team (en route)</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rotate-45 bg-copper" /> Team (on a rescue)</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ochre" /> Emergency</span>
             <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 border-t-2 border-dashed border-chestnut" /> Blocked road</span>
           </div>
         </Panel>
@@ -75,10 +73,10 @@ export default function Overview() {
             {state?.operations.map((op) => {
               const pct = op.distance ? Math.min(100, (op.progress / op.distance) * 100) : 100;
               return (
-                <li key={op.emergency_id} className="rounded-lg border border-line p-3.5">
+                <li key={op.emergency_id} className="rounded-lg border border-line p-3">
                   <div className="flex items-center justify-between gap-2">
                     <button className="num text-sm font-semibold hover:text-chestnut" onClick={() => setSelectedEmergency(op.emergency_id)}>{op.emergency_id}</button>
-                    <StatusBadge status={op.status} />
+                    <StatusBadge status={op.status} onScene={op.arrived} />
                   </div>
                   <div className="mt-1 text-[13px] text-muted">{op.team} · {op.route_names.join(" → ")}</div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
@@ -98,7 +96,7 @@ export default function Overview() {
         </Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Panel eyebrow="Newest first" title="Recent emergencies"
           action={<Link to="/emergencies" className="inline-flex items-center gap-1 text-sm text-teal hover:underline">All emergencies <ArrowUpRight size={14} /></Link>}
           bodyClass="p-0">

@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Location, Road } from "../types/api";
 
 export interface NodeStyle {
@@ -17,8 +18,10 @@ export interface EdgeStyle {
 }
 export interface Marker {
   key: string;
-  x: number;
+  x: number;              // map coordinates
   y: number;
+  dx?: number;            // pixel offset, so markers sit beside a node and never on its name
+  dy?: number;
   color: string;
   label?: string;
   shape?: "diamond" | "circle";
@@ -27,14 +30,48 @@ export interface Marker {
 const KIND_FILL: Record<string, string> = {
   rescue_centre: "#356A48",
   hospital: "#9B4A25",
-  junction: "#77766F",
+  junction: "#65645D",
   town: "#3E7D7D",
 };
 
-/** Scales backend map coordinates (x 0–100, y 0–70) into the SVG viewBox. */
+const FONT = 13;            // place names, in real pixels
+const R = 11;               // node radius, in real pixels
+const PAD = { x: 76, top: 44, bottom: 36 };
+/** Places tried for a road badge: [fraction along the road, vertical offset]. */
+const BADGE_SPOTS: [number, number][] = [[0.5, 0], [0.42, 0], [0.58, 0], [0.35, 0], [0.65, 0], [0.5, -20], [0.5, 20]];
+const MAX_STRETCH = 1.7;    // horizontal stretch allowed so the graph fills wide panels
+
+/** Tracks the rendered size, so the graph is drawn 1:1 and its text never shrinks. */
+function useSize() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
+
+/** Fits the backend map coordinates to the panel, cropping empty margins around the network. */
+function project(locations: Location[], w: number, h: number) {
+  const xs = locations.map((l) => l.x), ys = locations.map((l) => l.y);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  const spanX = Math.max(1, Math.max(...xs) - minX), spanY = Math.max(1, Math.max(...ys) - minY);
+  const availW = Math.max(1, w - 2 * PAD.x), availH = Math.max(1, h - PAD.top - PAD.bottom);
+  const sy = Math.min(availH / spanY, availW / spanX);
+  const sx = Math.min(availW / spanX, sy * MAX_STRETCH);
+  const ox = PAD.x + (availW - spanX * sx) / 2, oy = PAD.top + (availH - spanY * sy) / 2;
+  return { px: (x: number) => ox + (x - minX) * sx, py: (y: number) => oy + (y - minY) * sy };
+}
+
 export function GraphCanvas({
-  locations, roads, nodeStyle, edgeStyle, path, markers = [], showWeights = true, showLabels = true,
-  onNodeClick, onEdgeClick, selectedNode, className = "", height = 420, compact = false,
+  locations, roads, nodeStyle, edgeStyle, path, markers = [], showWeights = true,
+  onNodeClick, onEdgeClick, selectedNode, className = "", height = 420,
 }: {
   locations: Location[];
   roads: Road[];
@@ -43,54 +80,99 @@ export function GraphCanvas({
   path?: number[];
   markers?: Marker[];
   showWeights?: boolean;
-  showLabels?: boolean;
   onNodeClick?: (id: number) => void;
   onEdgeClick?: (r: Road) => void;
   selectedNode?: number | null;
   className?: string;
   height?: number | string;
-  compact?: boolean;
 }) {
-  const S = 10; // scale factor
+  const [ref, { w, h }] = useSize();
+  const ready = w > 0 && h > 0 && locations.length > 0;
+
+  return (
+    <div ref={ref} className={`w-full ${className}`} style={{ height }}>
+      {ready && <GraphSvg {...{ locations, roads, nodeStyle, edgeStyle, path, markers, showWeights, onNodeClick, onEdgeClick, selectedNode, w, h }} />}
+    </div>
+  );
+}
+
+function GraphSvg({
+  locations, roads, nodeStyle, edgeStyle, path, markers, showWeights, onNodeClick, onEdgeClick, selectedNode, w, h,
+}: {
+  locations: Location[]; roads: Road[]; markers: Marker[]; showWeights: boolean; w: number; h: number;
+  nodeStyle?: (id: number) => NodeStyle | undefined;
+  edgeStyle?: (r: Road) => EdgeStyle | undefined;
+  path?: number[];
+  onNodeClick?: (id: number) => void;
+  onEdgeClick?: (r: Road) => void;
+  selectedNode?: number | null;
+}) {
+  const { px, py } = project(locations, w, h);
   const byId = new Map(locations.map((l) => [l.id, l]));
   const pathEdges = new Set<string>();
   if (path) for (let i = 0; i + 1 < path.length; i++) {
-    const a = path[i], b = path[i + 1];
-    pathEdges.add(`${Math.min(a, b)}-${Math.max(a, b)}`);
+    pathEdges.add(`${Math.min(path[i], path[i + 1])}-${Math.max(path[i], path[i + 1])}`);
   }
-  const r = compact ? 9 : 12;
+  /** Slides a name sideways when every road below its node leaves on one side, so it does not cover them. */
+  const nameShift = new Map(locations.map((l) => {
+    const sides = roads.filter((r) => r.from === l.id || r.to === l.id)
+      .map((r) => byId.get(r.from === l.id ? r.to : r.from))
+      .filter((o): o is Location => !!o && o.y > l.y).map((o) => Math.sign(px(o.x) - px(l.x)));
+    const away = sides.length && sides.every((s) => s === sides[0]) ? -sides[0] : 0;
+    const half = l.name.length * 3.6 + 4, x = px(l.x);
+    return [l.id, Math.min(w - half, Math.max(half, x + away * Math.max(0, half - 18))) - x];
+  }));
+
+  /** True when a road badge centred here would touch a place name. */
+  const hitsName = (x: number, y: number) => locations.some((l) =>
+    Math.abs(x - px(l.x) - nameShift.get(l.id)!) < l.name.length * 3.6 + 12 && Math.abs(y - (py(l.y) + R + 13)) < 17);
+  const routePts = (path ?? []).map((id) => byId.get(id)).filter((l): l is Location => !!l);
+  const routeD = routePts.map((l, i) => `${i ? "L" : "M"}${px(l.x)} ${py(l.y)}`).join(" ");
 
   return (
-    <svg viewBox={`-60 -60 ${100 * S + 120} ${70 * S + 120}`} className={`w-full select-none ${className}`} style={{ height }}>
+    <svg width={w} height={h} className="block select-none">
       {/* edges */}
       {roads.map((road) => {
         const a = byId.get(road.from), b = byId.get(road.to);
         if (!a || !b) return null;
-        const key = `${Math.min(road.from, road.to)}-${Math.max(road.from, road.to)}`;
-        const onPath = pathEdges.has(key);
         const blocked = road.status === "Blocked";
         const st = edgeStyle?.(road) ?? {};
-        const color = st.color ?? (onPath ? "#9B4A25" : blocked ? "#9B4A25" : "#B9B2A4");
-        const width = st.width ?? (onPath ? 7 : blocked ? 3 : 3.5);
-        const mx = ((a.x + b.x) / 2) * S, my = ((a.y + b.y) / 2) * S;
+        const line = { x1: px(a.x), y1: py(a.y), x2: px(b.x), y2: py(b.y) };
         return (
           <g key={road.id} className={onEdgeClick ? "cursor-pointer" : ""} onClick={() => onEdgeClick?.(road)}>
-            <line x1={a.x * S} y1={a.y * S} x2={b.x * S} y2={b.y * S} stroke="transparent" strokeWidth={22} />
-            <motion.line initial={false} animate={{ stroke: color, strokeWidth: width, opacity: st.opacity ?? 1 }}
-              x1={a.x * S} y1={a.y * S} x2={b.x * S} y2={b.y * S} strokeLinecap="round"
-              strokeDasharray={st.dash ?? (blocked ? "10 9" : undefined)} />
-            {blocked && (
-              <g transform={`translate(${mx} ${my})`}>
-                <circle r={11} fill="#fff" stroke="#9B4A25" strokeWidth={2} />
-                <path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="#9B4A25" strokeWidth={2.4} strokeLinecap="round" />
-              </g>
-            )}
-            {showWeights && !blocked && (
-              <g transform={`translate(${mx} ${my})`}>
-                <rect x={-14} y={-11} width={28} height={22} rx={6} fill="#fff" stroke={onPath ? "#9B4A25" : "#E5DFD4"} />
-                <text textAnchor="middle" dy={5} fontSize={14} className="num" fill={onPath ? "#9B4A25" : "#77766F"} fontWeight={600}>{road.distance}</text>
-              </g>
-            )}
+            <line {...line} stroke="transparent" strokeWidth={18} />
+            <motion.line initial={false}
+              animate={{ stroke: st.color ?? (blocked ? "#9B4A25" : "#B9B2A4"), strokeWidth: st.width ?? 2.5, opacity: st.opacity ?? 1 }}
+              {...line} strokeLinecap="round" strokeDasharray={st.dash ?? (blocked ? "7 6" : undefined)} />
+          </g>
+        );
+      })}
+
+      {/* the chosen route draws itself from the team to the emergency */}
+      {routePts.length > 1 && (
+        <motion.path key={path!.join("-")} d={routeD} fill="none" stroke="#9B4A25" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45 * routePts.length, ease: "easeInOut" }} pointerEvents="none" />
+      )}
+
+      {/* road badges: closed sign or distance */}
+      {roads.map((road) => {
+        const a = byId.get(road.from), b = byId.get(road.to);
+        if (!a || !b) return null;
+        const onPath = pathEdges.has(`${Math.min(road.from, road.to)}-${Math.max(road.from, road.to)}`);
+        const x1 = px(a.x), y1 = py(a.y), x2 = px(b.x), y2 = py(b.y);
+        const spots = BADGE_SPOTS.map(([t, dy]) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t + dy] as const);
+        const [bx, by] = spots.find(([x, y]) => !hitsName(x, y)) ?? spots[0];
+        const at = `translate(${bx} ${by})`;
+        if (road.status === "Blocked") return (
+          <g key={road.id} transform={at} pointerEvents="none">
+            <circle r={8} fill="#fff" stroke="#9B4A25" strokeWidth={1.75} />
+            <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" stroke="#9B4A25" strokeWidth={2} strokeLinecap="round" />
+          </g>
+        );
+        return showWeights && (
+          <g key={road.id} transform={at} pointerEvents="none">
+            <rect x={-11} y={-9} width={22} height={18} rx={4} fill="#fff" stroke={onPath ? "#9B4A25" : "#E5DFD4"} />
+            <text textAnchor="middle" dy={4.5} fontSize={12} className="num" fill={onPath ? "#9B4A25" : "#65645D"} fontWeight={600}>{road.distance}</text>
           </g>
         );
       })}
@@ -99,56 +181,42 @@ export function GraphCanvas({
       {locations.map((l) => {
         const st = nodeStyle?.(l.id) ?? {};
         const fill = st.fill ?? KIND_FILL[l.kind] ?? "#3E7D7D";
-        const sel = selectedNode === l.id;
+        const ring = st.ring ?? (selectedNode === l.id ? "#292B28" : undefined);
         return (
-          <g key={l.id} transform={`translate(${l.x * S} ${l.y * S})`} opacity={st.dim ? 0.35 : 1}
+          <g key={l.id} transform={`translate(${px(l.x)} ${py(l.y)})`} opacity={st.dim ? 0.4 : 1}
             className={onNodeClick ? "cursor-pointer" : ""} onClick={() => onNodeClick?.(l.id)}>
-            {(st.ring || sel) && (
-              <motion.circle initial={{ r: r }} animate={{ r: r + 9 }} fill="none" stroke={st.ring ?? "#292B28"} strokeWidth={3} opacity={0.8} />
-            )}
+            {ring && <motion.circle initial={{ r: R }} animate={{ r: R + 5 }} fill="none" stroke={ring} strokeWidth={2} />}
             {st.pulse && (
-              <motion.circle r={r} fill="none" stroke={st.ring ?? fill} strokeWidth={2}
-                animate={{ r: [r, r + 22], opacity: [0.7, 0] }} transition={{ duration: 1.6, repeat: Infinity }} />
+              <motion.circle r={R} fill="none" stroke={ring ?? fill} strokeWidth={2}
+                animate={{ r: [R, R + 16], opacity: [0.7, 0] }} transition={{ duration: 1.6, repeat: Infinity }} />
             )}
-            {l.kind === "rescue_centre" ? (
-              <motion.rect initial={false} animate={{ fill }} x={-r} y={-r} width={r * 2} height={r * 2} rx={4} stroke={st.stroke ?? "#fff"} strokeWidth={3} />
-            ) : l.kind === "hospital" ? (
-              <g>
-                <motion.circle initial={false} animate={{ fill }} r={r} stroke={st.stroke ?? "#fff"} strokeWidth={3} />
-                <path d={`M0 ${-r / 2} V${r / 2} M${-r / 2} 0 H${r / 2}`} stroke="#fff" strokeWidth={2.6} />
-              </g>
-            ) : (
-              <motion.circle initial={false} animate={{ fill }} r={l.kind === "junction" ? r * 0.75 : r} stroke={st.stroke ?? "#fff"} strokeWidth={3} />
-            )}
+            {l.kind === "rescue_centre"
+              ? <motion.rect initial={false} animate={{ fill }} x={-R} y={-R} width={R * 2} height={R * 2} rx={4} stroke={st.stroke ?? "#fff"} strokeWidth={2} />
+              : <motion.circle initial={false} animate={{ fill }} r={R} stroke={st.stroke ?? "#fff"} strokeWidth={2} />}
+            {l.kind === "hospital"
+              ? <path d="M0 -5 V5 M-5 0 H5" stroke="#fff" strokeWidth={2.5} />
+              : <text y={4} textAnchor="middle" fontSize={11} fill="#fff" className="num" fontWeight={600} pointerEvents="none">{l.id}</text>}
             {st.label !== undefined && (
-              <g transform={`translate(0 ${-r - 22})`}>
-                <rect x={-20} y={-12} width={40} height={22} rx={11} fill="#292B28" />
-                <text textAnchor="middle" dy={4} fontSize={13} fill="#fff" className="num" fontWeight={600}>{st.label}</text>
+              <g transform={`translate(0 ${-R - 17})`}>
+                <rect x={-17} y={-10} width={34} height={20} rx={10} fill="#292B28" />
+                <text textAnchor="middle" dy={4.5} fontSize={13} fill="#fff" className="num" fontWeight={600}>{st.label}</text>
               </g>
             )}
-            {showLabels && (
-              <text y={r + 22} textAnchor="middle" fontSize={compact ? 17 : 15} fill="#292B28" fontWeight={500}
-                stroke="#F5F1E9" strokeWidth={5} paintOrder="stroke">
-                {l.name}
-              </text>
-            )}
-            <text y={4.5} textAnchor="middle" fontSize={11} fill="#fff" className="num" fontWeight={700} pointerEvents="none">
-              {l.kind === "hospital" ? "" : l.id}
+            <text x={nameShift.get(l.id)} y={R + 17} textAnchor="middle" fontSize={FONT} fill="#292B28" fontWeight={550} stroke="#fff" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">
+              {l.name}
             </text>
           </g>
         );
       })}
 
       {/* markers (teams / emergencies) */}
-      {markers.map((m) => (
-        <motion.g key={m.key} initial={false} animate={{ x: m.x * S, y: m.y * S }} transition={{ type: "spring", stiffness: 60, damping: 18 }}>
-          {m.shape === "circle" ? (
-            <circle r={7} fill={m.color} stroke="#fff" strokeWidth={2.5} />
-          ) : (
-            <rect x={-7} y={-7} width={14} height={14} transform="rotate(45)" fill={m.color} stroke="#fff" strokeWidth={2.5} />
-          )}
+      {[...markers].sort((a, b) => Number(!!a.label) - Number(!!b.label)).map((m) => (
+        <motion.g key={m.key} initial={false} animate={{ x: px(m.x) + (m.dx ?? 0), y: py(m.y) + (m.dy ?? 0) }} transition={{ type: "spring", stiffness: 60, damping: 18 }} pointerEvents="none">
+          {m.shape === "circle"
+            ? <circle r={5.5} fill={m.color} stroke="#fff" strokeWidth={1.5} />
+            : <rect x={-5} y={-5} width={10} height={10} transform="rotate(45)" fill={m.color} stroke="#fff" strokeWidth={1.5} />}
           {m.label && (
-            <text x={12} y={-10} fontSize={13} fontWeight={600} fill={m.color} stroke="#F5F1E9" strokeWidth={4} paintOrder="stroke">{m.label}</text>
+            <text y={-12} textAnchor="middle" fontSize={12} fontWeight={650} fill={m.color} stroke="#fff" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">{m.label}</text>
           )}
         </motion.g>
       ))}
