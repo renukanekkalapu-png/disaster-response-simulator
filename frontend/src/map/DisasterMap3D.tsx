@@ -10,7 +10,7 @@ import { LabelLayout, MapLabel } from "./MapLabel";
 import { Arrive, bright, Building, GL, Glow, NightLights, renderScale } from "./Scene";
 import type { Emergency, Location, Operation, Road, Team } from "../types/api";
 import { buildTerrainGeometry, createLandMaterial, createWaterMaterial, drapedLine, groundAt, TERRAIN_D, TERRAIN_W, toWorld, WATER_LEVEL } from "./terrain";
-import { Forest, Rockfall } from "./Scenery";
+import { Forest, Rockfall, StreetLamps } from "./Scenery";
 
 export type MapSelection = { type: "location"; id: number } | { type: "road"; id: string } | null;
 
@@ -212,6 +212,7 @@ export default function DisasterMap3D(props: MapProps) {
 
       <Terrain />
       <Forest locations={locations} roads={roads} area={[27, 20]} count={1400} ground={growsAt} />
+      <StreetLamps locations={locations} roads={roads} ground={groundAt} offset={0.18} />
       <Glow />
       <Arrive from={[-5, 5, 7]} />
 

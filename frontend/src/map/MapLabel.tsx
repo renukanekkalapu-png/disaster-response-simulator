@@ -4,10 +4,11 @@ import * as THREE from "three";
 
 const point = new THREE.Vector3();
 
-interface Entry { el: HTMLElement; x: number; y: number; z: number; w: number; h: number; front: boolean; minor: boolean; shift: number }
+interface Entry { el: HTMLElement; x: number; y: number; z: number; w: number; h: number; front: boolean; minor: boolean; shift: number; spots: [number, number][] }
+const SPOTS = [0, 0.07, -0.07, 0.14, -0.14, 0.21, -0.21, 0.27, -0.27];   // tried from the middle outwards
 const labels = new WeakMap<HTMLElement, Set<Entry>>();   // every label of one canvas
 
-/** Keeps labels readable: names move up until they are clear of each other, and road lengths hide behind names. */
+/** Keeps labels readable: names move up until they are clear of each other, and road lengths slide along their road. */
 export function LabelLayout() {
   useFrame(({ gl, size }) => {
     const all = [...(labels.get(gl.domElement) ?? [])];
@@ -26,8 +27,12 @@ export function LabelLayout() {
     for (const e of all) {
       e.el.style.visibility = e.z > 1 ? "hidden" : "visible";   // behind the camera
       if (!e.minor) continue;
-      e.el.style.opacity = clash(e) ? "0" : "1";
-      move(e, e.x, e.y);
+      const spots = e.spots.map(([x, y]) => ({ x, y, w: e.w, h: e.h })).filter((s) => !clash(s));
+      // best is a spot that is also off the buildings just below each name
+      const free = spots.find((s) => !names.some((n) => Math.abs(n.x - s.x) < 30 && s.y > n.y && s.y - n.y < 44)) ?? spots[0];
+      e.el.style.opacity = free ? "1" : "0";
+      if (free) placed.push(free);
+      move(e, free?.x ?? e.x, free?.y ?? e.y);
     }
   });
   return null;
@@ -41,12 +46,13 @@ function move(e: Entry, x: number, y: number) {
  * Text label pinned to a 3D object. It is one plain DOM element rather than drei's <Html>, which mounts a
  * separate React root per label and throws a removeChild error whenever the map is closed.
  */
-export function MapLabel({ y, text, value, count = 0, color, className, front = false, minor = false }: {
+export function MapLabel({ y, text, value, count = 0, color, className, front = false, minor = false, slide = 0 }: {
   y: number; text: string; value?: string; count?: number; color?: string; className: string; front?: boolean; minor?: boolean;
+  slide?: number;   // length of the road a minor label may move along to stay visible
 }) {
   const anchor = useRef<THREE.Group>(null);
   const canvas = useThree((s) => s.gl.domElement);
-  const [entry] = useState((): Entry => ({ el: document.createElement("div"), x: 0, y: 0, z: 2, w: 0, h: 0, front, minor, shift: 0 }));
+  const [entry] = useState((): Entry => ({ el: document.createElement("div"), x: 0, y: 0, z: 2, w: 0, h: 0, front, minor, shift: 0, spots: [] }));
   const el = entry.el;
 
   useLayoutEffect(() => {
@@ -83,6 +89,11 @@ export function MapLabel({ y, text, value, count = 0, color, className, front = 
     entry.x = ((point.x + 1) / 2) * size.width;
     entry.y = ((1 - point.y) / 2) * size.height;
     entry.z = point.z;
+    if (!minor) return;
+    entry.spots = (slide ? SPOTS : [0]).map((t) => {
+      anchor.current!.localToWorld(point.set(t * slide, 0, 0)).project(camera);
+      return [((point.x + 1) / 2) * size.width, ((1 - point.y) / 2) * size.height];
+    });
   });
 
   return <group ref={anchor} position={[0, y, 0]} />;

@@ -1,4 +1,4 @@
-import { Line, MeshReflectorMaterial, OrbitControls } from "@react-three/drei";
+import { Line, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -9,13 +9,12 @@ import type { Location, Road } from "../types/api";
 import { FitWidth } from "./FitWidth";
 import { LabelLayout, MapLabel } from "./MapLabel";
 import { Arrive, bright, Building, GL, Glow, NightLights, renderScale } from "./Scene";
-import { Forest, Rockfall } from "./Scenery";
-import { toWorld } from "./terrain";
+import { Forest, levelledGround, Rockfall, StreetLamps } from "./Scenery";
+import { buildTerrainGeometry, createLandMaterial, heightAt, toWorld, WATER_LEVEL } from "./terrain";
 
 const TOP = 3;              // world height of the largest relief value
 const FLOOR_W = 21, FLOOR_D = 15;
 const damp = THREE.MathUtils.damp;
-const onFloor = (x: number, z: number) => (Math.abs(x) < FLOOR_W / 2 - 0.2 && Math.abs(z) < FLOOR_D / 2 - 0.2 ? -0.05 : null);
 type V3 = [number, number, number];
 
 /**
@@ -39,14 +38,8 @@ export default function Graph3D({
         <Arrive from={[-4, 4, 5]} />
         <NightLights range={14} />
 
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]} receiveShadow>
-          <planeGeometry args={[80, 60]} />
-          <MeshReflectorMaterial color="#1A2833" roughness={0.75} metalness={0.4} resolution={1024} blur={[260, 90]}
-            mixBlur={1} mixStrength={5} mirror={0.55} depthScale={0.6} minDepthThreshold={0.2} maxDepthThreshold={1.4} />
-        </mesh>
-        <gridHelper args={[FLOOR_W, 21, P.line, P.line]} position={[0, -0.05, 0]} scale={[1, 1, FLOOR_D / FLOOR_W]} />
+        <Valley locations={locations} roads={roads} />
 
-        <Forest locations={locations} roads={roads} area={[FLOOR_W, FLOOR_D]} count={420} size={0.85} ground={onFloor} />
         {relief && <Ruler max={relief.max} unit={unit} />}
 
         {roads.map((r) => {
@@ -78,6 +71,25 @@ export default function Graph3D({
       </Canvas>
       <div className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted">Drag to rotate</div>
     </div>
+  );
+}
+
+function Valley({ locations, roads }: { locations: Location[]; roads: Road[] }) {
+  const layout = locations.map((l) => `${l.id}:${l.x},${l.y}`).join() + roads.map((r) => r.id).join();
+  const ground = useMemo(() => levelledGround(locations, roads), [layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  const geometry = useMemo(() => buildTerrainGeometry(ground), [ground]);
+  const material = useMemo(() => createLandMaterial(P.night, true), []);
+  useFrame((_, dt) => { material.userData.time.value += dt; });
+  const grows = (x: number, z: number) => {
+    const h = heightAt(x, z);
+    return h > WATER_LEVEL + 0.12 && h < 2 ? ground(x, z) - 0.02 : null;
+  };
+  return (
+    <>
+      <mesh geometry={geometry} material={material} receiveShadow castShadow />
+      <Forest locations={locations} roads={roads} area={[27, 20]} count={1300} size={0.85} ground={grows} />
+      <StreetLamps locations={locations} roads={roads} ground={() => -0.05} />
+    </>
   );
 }
 
@@ -125,7 +137,7 @@ function RoadBar({ road, a, b, style = {}, showWeight, quiet, litA, litB, onClic
       ))}
       {showWeight && !blocked && (
         <group position={[length / 2, 0, 0]}>
-          <MapLabel minor y={0.12} text={String(road.distance)} className="num rounded border border-line bg-glass px-1 text-xs text-muted" />
+          <MapLabel minor y={0.12} slide={length} text={String(road.distance)} className="num rounded border border-line bg-glass px-1 text-xs text-muted" />
         </group>
       )}
     </group>
@@ -177,22 +189,22 @@ function Place({ loc, top, unit, style, selected, onClick }: {
       onPointerOver={onClick && (() => { document.body.style.cursor = "pointer"; })}
       onPointerOut={onClick && (() => { document.body.style.cursor = ""; })}>
       <mesh ref={column} scale={[1, 0.001, 1]} castShadow>
-        <cylinderGeometry args={[0.34, 0.44, 1, 48]} />
+        <cylinderGeometry args={[0.4, 0.5, 1, 48]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={lit ? 0.22 : 0.04} roughness={0.6}
           onBeforeCompile={bands.compile} customProgramCacheKey={bandsKey} />
       </mesh>
       {/* paved square at the foot, and the platform the town stands on */}
-      <mesh position={[0, -0.02, 0]} receiveShadow><cylinderGeometry args={[0.72, 0.76, 0.07, 56]} /><meshStandardMaterial color="#2C3D4A" roughness={0.8} /></mesh>
+      <mesh position={[0, -0.02, 0]} receiveShadow><cylinderGeometry args={[0.82, 0.86, 0.07, 56]} /><meshStandardMaterial color="#2C3D4A" roughness={0.8} /></mesh>
       <group ref={head}>
-        <mesh position={[0, -0.02, 0]} castShadow receiveShadow><cylinderGeometry args={[0.62, 0.52, 0.09, 56]} /><meshStandardMaterial color="#33454F" roughness={0.7} /></mesh>
-        <mesh position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.57, 0.6, 64]} /><meshBasicMaterial color={color} /></mesh>
-        <Building kind={loc.kind} color={color} glow={lit ? 0.4 : 0} />
+        <mesh position={[0, -0.02, 0]} castShadow receiveShadow><cylinderGeometry args={[0.72, 0.56, 0.09, 56]} /><meshStandardMaterial color="#33454F" roughness={0.7} /></mesh>
+        <mesh position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.67, 0.7, 64]} /><meshBasicMaterial color={color} /></mesh>
+        <group scale={1.3}><Building kind={loc.kind} color={color} glow={lit ? 0.4 : 0} /></group>
         {ringColor && (
           <mesh ref={ring} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.68, 0.035, 16, 80]} /><meshBasicMaterial color={bright(ringColor, ringColor === P.ink ? 0.9 : 1.5)} />
+            <torusGeometry args={[0.79, 0.035, 16, 80]} /><meshBasicMaterial color={bright(ringColor, ringColor === P.ink ? 0.9 : 1.5)} />
           </mesh>
         )}
-        <MapLabel y={0.98} text={loc.name} value={style.label}
+        <MapLabel y={1.12} text={loc.name} value={style.label}
           className={`rounded-md px-2 py-0.5 text-xs font-medium ${style.dim ? "bg-well/70 text-muted" : "bg-night/85 text-ink"}`} />
       </group>
     </group>
@@ -249,7 +261,7 @@ function LightSheet({ y, label }: { y: number; label: string }) {
     <group ref={ref}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
         <planeGeometry args={[FLOOR_W, FLOOR_D]} />
-        <meshBasicMaterial color={P.glow} transparent opacity={0.018} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color={P.glow} transparent opacity={0.01} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <Line points={edge} color={P.glow} lineWidth={1.5} transparent opacity={0.55} />
       <group position={[-w + 1.6, 0, -d]}>

@@ -38,18 +38,35 @@ export function groundAt(x: number, z: number) {
   return Math.max(heightAt(x, z), WATER_LEVEL + 0.04);
 }
 
-export function buildTerrainGeometry(segX = 304, segZ = 232) {
+export function buildTerrainGeometry(surface?: (x: number, z: number) => number, segX = 304, segZ = 232) {
   const geo = new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_D, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
+  const land = new Float32Array(pos.count);   // true height, which colours the land even where it is flattened
+  for (let i = 0; i < pos.count; i++) {
+    land[i] = heightAt(pos.getX(i), pos.getZ(i));
+    pos.setY(i, land[i]);
+  }
+  geo.setAttribute("land", new THREE.BufferAttribute(land, 1));
   geo.computeVertexNormals();
+  if (surface) for (let i = 0; i < pos.count; i++) pos.setY(i, surface(pos.getX(i), pos.getZ(i)));
   return geo;
 }
+
+const RIPPLE = `
+  float ripple(vec2 p) {
+    return noise(p * 2.6 + vec2(uTime * 0.35, uTime * 0.2)) + 0.5 * noise(p * 6.0 - vec2(uTime * 0.5, uTime * 0.28));
+  }`;
+const RIPPLE_NORMAL = `
+  vec2 q = vPlace.xz;
+  float r0 = ripple(q);
+  vec3 wave = normalize(vec3(r0 - ripple(q + vec2(0.05, 0.0)), 0.42, r0 - ripple(q + vec2(0.0, 0.05))));
+  vec3 waterNormal = normalize((viewMatrix * vec4(wave, 0.0)).xyz);`;
 
 /** Shared by the land and the water, so mist drifts across both and both fade into the night together. */
 const ATMOSPHERE = `
   varying vec3 vPlace;
+  varying float vLand;
   uniform float uTime;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -60,7 +77,7 @@ const ATMOSPHERE = `
   float cloud(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 19.0) * 0.15; }
   vec3 atmosphere(vec3 lit) {
     float drift = cloud(vPlace.xz * 0.32 + vec2(uTime * 0.05, uTime * 0.018));
-    float mist = smoothstep(0.36, 0.78, drift) * (1.0 - smoothstep(0.0, 1.0, vPlace.y));
+    float mist = smoothstep(0.36, 0.78, drift) * (1.0 - smoothstep(0.0, 1.0, vLand));
     lit = mix(lit, vec3(0.16, 0.27, 0.32), mist * 0.5);
     vec2 e = abs(vPlace.xz) / vec2(${(TERRAIN_W / 2).toFixed(1)}, ${(TERRAIN_D / 2).toFixed(1)});
     float edge = pow(pow(e.x, 4.0) + pow(e.y, 4.0), 0.25);
@@ -77,8 +94,8 @@ function atmospheric(parameters: THREE.MeshStandardMaterialParameters, night: st
     shader.uniforms.uTime = m.userData.time;
     shader.uniforms.uNight = { value: new THREE.Color(night) };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vPlace;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;");
+      .replace("#include <common>", "#include <common>\nattribute float land;\nvarying vec3 vPlace;\nvarying float vLand;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLand = land;\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\nuniform vec3 uNight;\n${ATMOSPHERE}\n${helpers}`)
       .replace("#include <color_fragment>", color)
@@ -90,14 +107,14 @@ function atmospheric(parameters: THREE.MeshStandardMaterialParameters, night: st
 
 /**
  * Land material. Elevation colour and contour lines are worked out for every pixel rather than stored on the
- * mesh, so they stay crisp at any zoom.
+ * mesh, so they stay crisp at any zoom. `painted` also draws the lakes, for land that has no water surface.
  */
-export const createLandMaterial = (night: string) => atmospheric({ roughness: 0.9 }, night, `
+export const createLandMaterial = (night: string, painted = false) => atmospheric({ roughness: 0.9 }, night, `${RIPPLE}
   float contour(float h, float every, float width) {
     float f = h / every;
     return 1.0 - smoothstep(width * 0.5, width * 0.5 + 1.0, abs(fract(f - 0.5) - 0.5) / max(fwidth(f), 1e-5));
   }`, `
-  float h = vPlace.y;
+  float h = vLand;
   vec3 land = mix(vec3(0.022, 0.050, 0.066), vec3(0.040, 0.082, 0.100), smoothstep(-0.2, 0.9, h));
   land = mix(land, vec3(0.095, 0.155, 0.180), smoothstep(0.9, 1.9, h));
   land = mix(land, vec3(0.420, 0.520, 0.560), smoothstep(1.8, 2.8, h));
@@ -105,18 +122,15 @@ export const createLandMaterial = (night: string) => atmospheric({ roughness: 0.
   float lines = max(contour(h, 0.2, 0.4) * 0.10, contour(h, 1.0, 1.0) * 0.26);
   land = mix(land, vec3(0.42, 0.62, 0.66), lines);
   float shore = 1.0 - smoothstep(0.0, 0.06, abs(h - (${WATER_LEVEL.toFixed(3)})));
-  diffuseColor.rgb = mix(land, vec3(0.22, 0.50, 0.56), shore * 0.6);`);
+  diffuseColor.rgb = mix(land, vec3(0.22, 0.50, 0.56), shore * 0.6);
+  float wet = ${painted ? "1.0 - smoothstep(-0.02, 0.0, h - (" + WATER_LEVEL.toFixed(3) + "))" : "0.0"};
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.006, 0.040, 0.072), wet);`,
+  `${RIPPLE_NORMAL}\nnormal = normalize(mix(normal, waterNormal, wet));\nroughnessFactor = mix(roughnessFactor, 0.25, wet);`);
 
 /** Flood water: small moving ripples that catch the moonlight. */
 export const createWaterMaterial = (night: string) => atmospheric(
-  { color: "#0F3A50", transparent: true, opacity: 0.86, roughness: 0.22, metalness: 0.1 }, night, `
-  float ripple(vec2 p) {
-    return noise(p * 2.6 + vec2(uTime * 0.35, uTime * 0.2)) + 0.5 * noise(p * 6.0 - vec2(uTime * 0.5, uTime * 0.28));
-  }`, "", `
-  vec2 q = vPlace.xz;
-  float r0 = ripple(q);
-  vec3 wave = normalize(vec3(r0 - ripple(q + vec2(0.05, 0.0)), 0.42, r0 - ripple(q + vec2(0.0, 0.05))));
-  normal = normalize((viewMatrix * vec4(wave, 0.0)).xyz);`);
+  { color: "#0F3A50", transparent: true, opacity: 0.86, roughness: 0.22, metalness: 0.1 }, night, RIPPLE, "",
+  `${RIPPLE_NORMAL}\nnormal = waterNormal;`);
 
 /** Samples a road segment so it drapes over the terrain. */
 export function drapedLine(ax: number, az: number, bx: number, bz: number, lift = 0.07, samples = 24): [number, number, number][] {
