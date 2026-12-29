@@ -101,7 +101,11 @@ function Windows({ width, y, z }: { width: number; y: number; z: number }) {
   );
 }
 
-const HOUSES = [[-0.2, -0.1, 0.34], [0.12, -0.2, 0.46], [0.24, 0.12, 0.28], [-0.06, 0.2, 0.24], [-0.3, 0.2, 0.2]];
+// x, z, height
+const HOUSES = [
+  [-0.24, -0.16, 0.32], [-0.02, -0.3, 0.42], [0.2, -0.18, 0.5], [0.36, 0.02, 0.26], [0.18, 0.1, 0.3],
+  [-0.04, 0.02, 0.36], [-0.36, 0.06, 0.22], [-0.2, 0.24, 0.2], [0.06, 0.32, 0.18], [0.3, 0.28, 0.2],
+];
 
 /** A small building group for each kind of place, standing on y = 0. */
 export function Building({ kind, color, glow = 0 }: { kind: LocationKind; color: string; glow?: number }) {
@@ -133,9 +137,9 @@ export function Building({ kind, color, glow = 0 }: { kind: LocationKind; color:
     <>
       {HOUSES.map(([x, z, h]) => (
         <group key={x} position={[x, 0, z]}>
-          <mesh position={[0, h / 2, 0]} castShadow receiveShadow><boxGeometry args={[0.19, h, 0.19]} />{paint}</mesh>
-          <mesh position={[0, h * 0.6, 0.097]}><planeGeometry args={[0.06, 0.06]} /><meshBasicMaterial color={WINDOW} /></mesh>
-          <mesh position={[0, h + 0.05, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[0.155, 0.1, 4]} />{paint}</mesh>
+          <mesh position={[0, h / 2, 0]} castShadow receiveShadow><boxGeometry args={[0.15, h, 0.15]} />{paint}</mesh>
+          <mesh position={[0, h * 0.62, 0.077]}><planeGeometry args={[0.05, 0.05]} /><meshBasicMaterial color={WINDOW} /></mesh>
+          <mesh position={[0, h + 0.05, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[0.125, 0.1, 4]} />{paint}</mesh>
         </group>
       ))}
     </>

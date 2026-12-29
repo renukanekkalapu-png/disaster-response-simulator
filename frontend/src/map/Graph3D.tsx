@@ -7,13 +7,15 @@ import { KIND_COLOR } from "../components/ui";
 import { P } from "../styles/palette";
 import type { Location, Road } from "../types/api";
 import { FitWidth } from "./FitWidth";
-import { MapLabel } from "./MapLabel";
+import { LabelLayout, MapLabel } from "./MapLabel";
 import { Arrive, bright, Building, GL, Glow, NightLights, renderScale } from "./Scene";
+import { Forest, Rockfall } from "./Scenery";
 import { toWorld } from "./terrain";
 
 const TOP = 3;              // world height of the largest relief value
 const FLOOR_W = 21, FLOOR_D = 15;
 const damp = THREE.MathUtils.damp;
+const onFloor = (x: number, z: number) => (Math.abs(x) < FLOOR_W / 2 - 0.2 && Math.abs(z) < FLOOR_D / 2 - 0.2 ? -0.05 : null);
 type V3 = [number, number, number];
 
 /**
@@ -44,6 +46,9 @@ export default function Graph3D({
         </mesh>
         <gridHelper args={[FLOOR_W, 21, P.line, P.line]} position={[0, -0.05, 0]} scale={[1, 1, FLOOR_D / FLOOR_W]} />
 
+        <Forest locations={locations} roads={roads} area={[FLOOR_W, FLOOR_D]} count={420} size={0.85} ground={onFloor} />
+        {relief && <Ruler max={relief.max} unit={unit} />}
+
         {roads.map((r) => {
           const a = byId.get(r.from), b = byId.get(r.to);
           return a && b && (
@@ -55,7 +60,7 @@ export default function Graph3D({
         })}
 
         {locations.map((l) => (
-          <Place key={l.id} loc={l} top={topOf(l.id)} style={nodeStyle?.(l.id) ?? {}} selected={selectedNode === l.id}
+          <Place key={l.id} loc={l} top={topOf(l.id)} unit={unit} style={nodeStyle?.(l.id) ?? {}} selected={selectedNode === l.id}
             onClick={onNodeClick && (() => onNodeClick(l.id))} />
         ))}
 
@@ -65,10 +70,11 @@ export default function Graph3D({
             .map((l) => { const [x, z] = toWorld(l.x, l.y); return [x, topOf(l.id) + 0.22, z]; })} />
         )}
 
+        <LabelLayout />
         <FitWidth fov={37} aspect={1.86} />
         {/* wheel zoom is off so the page still scrolls over the graph */}
         <OrbitControls enableDamping dampingFactor={0.08} enableZoom={false} enablePan={false}
-          maxPolarAngle={Math.PI / 2.2} minPolarAngle={0.1} target={[0, 0.6, 0.2]} />
+          maxPolarAngle={1.2} minPolarAngle={0.1} target={[0, 0.6, 0.2]} />
       </Canvas>
       <div className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted">Drag to rotate</div>
     </div>
@@ -94,6 +100,14 @@ function RoadBar({ road, a, b, style = {}, showWeight, quiet, litA, litB, onClic
         <boxGeometry args={[length, 0.1, 0.5]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
+      {/* road surface with painted edges */}
+      <mesh position={[length / 2, -0.03, 0]} receiveShadow>
+        <boxGeometry args={[length, 0.05, 0.46]} /><meshStandardMaterial color="#24333F" roughness={0.85} />
+      </mesh>
+      {[-0.2, 0.2].map((z) => (
+        <mesh key={z} position={[length / 2, 0, z]}><boxGeometry args={[length, 0.006, 0.018]} /><meshBasicMaterial color={P.road} /></mesh>
+      ))}
+      {blocked && <group position={[length / 2, 0, 0]}><Rockfall /></group>}
       {blocked
         ? <Line points={[[0, 0.06, 0], [length, 0.06, 0]]} color={color} lineWidth={3} dashed dashSize={0.25} gapSize={0.18} />
         : (
@@ -105,13 +119,13 @@ function RoadBar({ road, a, b, style = {}, showWeight, quiet, litA, litB, onClic
       <Beam length={length} lit={litA} quiet={quiet} />
       <group position={[length, 0, 0]} rotation={[0, Math.PI, 0]}><Beam length={length} lit={litB} quiet={quiet} /></group>
       {blocked && [1, -1].map((s) => (
-        <mesh key={s} position={[length / 2, 0.16, 0]} rotation={[0, (s * Math.PI) / 4 - angle, 0]}>
+        <mesh key={s} position={[length / 2, 0.44, 0]} rotation={[0, (s * Math.PI) / 4 - angle, 0]}>
           <boxGeometry args={[0.42, 0.08, 0.09]} /><meshBasicMaterial color={P.coral} />
         </mesh>
       ))}
       {showWeight && !blocked && (
         <group position={[length / 2, 0, 0]}>
-          <MapLabel y={0.12} text={String(road.distance)} className="num rounded border border-line bg-glass px-1 text-xs text-muted" />
+          <MapLabel minor y={0.12} text={String(road.distance)} className="num rounded border border-line bg-glass px-1 text-xs text-muted" />
         </group>
       )}
     </group>
@@ -137,14 +151,16 @@ function Beam({ length, lit, quiet }: { length: number; lit: number; quiet: bool
   );
 }
 
-function Place({ loc, top, style, selected, onClick }: {
-  loc: Location; top: number; style: NodeStyle; selected: boolean; onClick?: () => void;
+function Place({ loc, top, unit, style, selected, onClick }: {
+  loc: Location; top: number; unit: number; style: NodeStyle; selected: boolean; onClick?: () => void;
 }) {
   const [x, z] = toWorld(loc.x, loc.y);
   const column = useRef<THREE.Mesh>(null), head = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null);
   const color = style.dim ? P.road : style.fill ?? KIND_COLOR[loc.kind] ?? P.slate;
   const ringColor = style.ring ?? (selected ? P.ink : undefined);
   const lit = !!style.fill && !style.dim;
+  const [bands] = useState(createBands);
+  bands.uniform.value = unit;
 
   useFrame(({ clock }, dt) => {
     if (!column.current || !head.current) return;
@@ -161,19 +177,64 @@ function Place({ loc, top, style, selected, onClick }: {
       onPointerOver={onClick && (() => { document.body.style.cursor = "pointer"; })}
       onPointerOut={onClick && (() => { document.body.style.cursor = ""; })}>
       <mesh ref={column} scale={[1, 0.001, 1]} castShadow>
-        <cylinderGeometry args={[0.26, 0.32, 1, 48]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={lit ? 0.35 : 0.05} transparent opacity={lit ? 0.85 : 0.5} />
+        <cylinderGeometry args={[0.34, 0.44, 1, 48]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={lit ? 0.22 : 0.04} roughness={0.6}
+          onBeforeCompile={bands.compile} customProgramCacheKey={bandsKey} />
       </mesh>
+      {/* paved square at the foot, and the platform the town stands on */}
+      <mesh position={[0, -0.02, 0]} receiveShadow><cylinderGeometry args={[0.72, 0.76, 0.07, 56]} /><meshStandardMaterial color="#2C3D4A" roughness={0.8} /></mesh>
       <group ref={head}>
+        <mesh position={[0, -0.02, 0]} castShadow receiveShadow><cylinderGeometry args={[0.62, 0.52, 0.09, 56]} /><meshStandardMaterial color="#33454F" roughness={0.7} /></mesh>
+        <mesh position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.57, 0.6, 64]} /><meshBasicMaterial color={color} /></mesh>
         <Building kind={loc.kind} color={color} glow={lit ? 0.4 : 0} />
         {ringColor && (
           <mesh ref={ring} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.58, 0.04, 16, 80]} /><meshBasicMaterial color={bright(ringColor, ringColor === P.ink ? 0.9 : 1.5)} />
+            <torusGeometry args={[0.68, 0.035, 16, 80]} /><meshBasicMaterial color={bright(ringColor, ringColor === P.ink ? 0.9 : 1.5)} />
           </mesh>
         )}
         <MapLabel y={0.98} text={loc.name} value={style.label}
           className={`rounded-md px-2 py-0.5 text-xs font-medium ${style.dim ? "bg-well/70 text-muted" : "bg-night/85 text-ink"}`} />
       </group>
+    </group>
+  );
+}
+
+const bandsKey = () => "bands";
+
+/** Paints a line around a tower at every kilometre (or BFS level), so its height can be counted. */
+function createBands() {
+  const uniform = { value: 0 };
+  const compile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.uUnit = uniform;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vRise;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRise = (modelMatrix * vec4(position, 1.0)).y;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vRise;\nuniform float uUnit;")
+      .replace("#include <opaque_fragment>", `
+        if (uUnit > 0.0) {
+          float k = vRise / uUnit;
+          float line = 1.0 - smoothstep(0.06, 0.06 + fwidth(k) * 1.5, abs(fract(k - 0.5) - 0.5));
+          outgoingLight = mix(outgoingLight, outgoingLight * 0.35, line);
+        }
+        #include <opaque_fragment>`);
+  };
+  return { uniform, compile };
+}
+
+/** Height scale at the back corner, in the same unit as the towers. */
+function Ruler({ max, unit }: { max: number; unit: number }) {
+  const every = max > 8 ? 5 : 1;
+  const marks = Array.from({ length: Math.floor(max / every) + 1 }, (_, i) => i * every);
+  return (
+    <group position={[FLOOR_W / 2, 0, -FLOOR_D / 2]}>
+      <mesh position={[0, (max * unit) / 2, 0]}><cylinderGeometry args={[0.02, 0.02, max * unit, 12]} /><meshBasicMaterial color={P.muted} /></mesh>
+      {marks.map((m) => (
+        <group key={m} position={[0, m * unit, 0]}>
+          <mesh position={[-0.12, 0, 0]}><boxGeometry args={[0.24, 0.025, 0.025]} /><meshBasicMaterial color={P.muted} /></mesh>
+          <group position={[0.4, 0, 0]}><MapLabel minor y={0} text={String(m)} className="num text-xs text-muted" /></group>
+        </group>
+      ))}
     </group>
   );
 }

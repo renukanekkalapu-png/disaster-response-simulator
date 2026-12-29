@@ -6,10 +6,11 @@ import * as THREE from "three";
 import type { Line2 } from "three-stdlib";
 import { KIND_COLOR, SEVERITY_COLOR } from "../components/ui";
 import { FitWidth } from "./FitWidth";
-import { MapLabel } from "./MapLabel";
+import { LabelLayout, MapLabel } from "./MapLabel";
 import { Arrive, bright, Building, GL, Glow, NightLights, renderScale } from "./Scene";
 import type { Emergency, Location, Operation, Road, Team } from "../types/api";
 import { buildTerrainGeometry, createLandMaterial, createWaterMaterial, drapedLine, groundAt, TERRAIN_D, TERRAIN_W, toWorld, WATER_LEVEL } from "./terrain";
+import { Forest, Rockfall } from "./Scenery";
 
 export type MapSelection = { type: "location"; id: number } | { type: "road"; id: string } | null;
 
@@ -29,6 +30,12 @@ export interface MapProps {
   teamColor?: (id: number) => string;   // defaults to busy / available
   routes?: { path: number[]; color: string }[];   // further active routes
   embedded?: boolean;                   // part of a scrolling page: closer view, no wheel zoom
+}
+
+/** Trees grow above the water and below the bare peaks. */
+function growsAt(x: number, z: number) {
+  const h = groundAt(x, z);
+  return h > WATER_LEVEL + 0.15 && h < 2 ? h - 0.02 : null;
 }
 
 function Terrain() {
@@ -64,8 +71,9 @@ function RoadLine({ road, a, b, selected, hovered, onHover, onClick }: {
         dashed={blocked} dashSize={0.25} gapSize={0.18} />
       {blocked && (
         <group position={[mid[0], mid[1] + 0.18, mid[2]]}>
-          <mesh rotation={[0, Math.PI / 4, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color={P.coral} /></mesh>
-          <mesh rotation={[0, -Math.PI / 4, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color={P.coral} /></mesh>
+          <group position={[0, -0.24, 0]}><Rockfall /></group>
+          <mesh rotation={[0, Math.PI / 4, 0]} position={[0, 0.28, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color={P.coral} /></mesh>
+          <mesh rotation={[0, -Math.PI / 4, 0]} position={[0, 0.28, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color={P.coral} /></mesh>
         </group>
       )}
       {(hovered || selected) && (
@@ -203,6 +211,7 @@ export default function DisasterMap3D(props: MapProps) {
       <NightLights />
 
       <Terrain />
+      <Forest locations={locations} roads={roads} area={[27, 20]} count={1400} ground={growsAt} />
       <Glow />
       <Arrive from={[-5, 5, 7]} />
 
@@ -247,6 +256,7 @@ export default function DisasterMap3D(props: MapProps) {
         return <TeamMarker key={t.id} x={x + Math.cos(ang) * 0.6} z={z + Math.sin(ang) * 0.6} color={teamColor?.(t.id) ?? P.green} onClick={onSelectTeam && (() => onSelectTeam(t.id))} />;
       })}
 
+      <LabelLayout />
       <FitWidth fov={embedded ? 34 : 37} aspect={embedded ? 2 : 1.35} />
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={8} maxDistance={34} enableZoom={!embedded} enablePan={!embedded}
         maxPolarAngle={Math.PI / 2.25} minPolarAngle={0.15} target={[0, 0, 0.8]} />
