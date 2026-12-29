@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Search } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -70,29 +71,29 @@ export default function ListViz() {
           <div className="flex min-w-max items-center gap-1">
             <div className="mr-1 flex flex-col items-center">
               <span className="eyebrow text-xs">Head</span>
-              <ArrowRight size={18} className="text-charcoal" />
+              <ArrowRight size={18} className="text-ink" />
             </div>
             <AnimatePresence initial={false}>
               {nodes.map((n) => {
                 const active = cur && cur.index === n.index;
-                const color = active ? (cur.type === "match" ? "#356A48" : cur.type === "link" ? "#356A48" : "#C6AF21") : "#E5DFD4";
+                const color = active ? (cur.type === "match" ? P.green : cur.type === "link" ? P.green : P.gold) : P.line;
                 return (
                   <motion.div key={n.emergency_id + n.index} layout initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-1">
-                    <div className="flex overflow-hidden rounded-lg border-2 bg-white transition-colors" style={{ borderColor: color }}>
+                    <div className="flex overflow-hidden rounded-lg border-2 bg-glass transition-colors" style={{ borderColor: color }}>
                       <div className="w-[170px] px-3 py-2">
                         <div className="flex items-center justify-between"><span className="num text-[13px] font-semibold">{n.emergency_id}</span><span className="num text-xs text-muted">#{n.index}</span></div>
                         <div className="text-xs">{n.team}</div>
                         <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted">{n.route.split(" -> ").join(" → ")}</div>
                         <div className="mt-1 text-xs font-medium text-green">{n.status}</div>
                       </div>
-                      <div className="num flex w-8 items-center justify-center border-l border-line bg-paper text-xs text-muted [writing-mode:vertical-rl]">next</div>
+                      <div className="num flex w-8 items-center justify-center border-l border-line bg-well text-xs text-muted [writing-mode:vertical-rl]">next</div>
                     </div>
                     <ArrowRight size={18} className="text-muted" />
                   </motion.div>
                 );
               })}
             </AnimatePresence>
-            <span className={`num rounded px-1.5 text-xs ${cur?.type === "not_found" ? "bg-ochre/25 text-charcoal" : "text-muted"}`}>NULL</span>
+            <span className={`num rounded px-1.5 text-xs ${cur?.type === "not_found" ? "bg-gold/25 text-ink" : "text-muted"}`}>NULL</span>
           </div>
         </div>
       }

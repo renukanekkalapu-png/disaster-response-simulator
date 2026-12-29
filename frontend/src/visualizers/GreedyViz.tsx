@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { GraphCanvas } from "../components/GraphCanvas";
@@ -60,9 +61,9 @@ export default function GreedyViz() {
       visual={result ? (
         <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} path={path}
           nodeStyle={(id) => {
-            if (id === result.target) return { ring: "#9B4A25", pulse: true, label: "SOS" };
+            if (id === result.target) return { ring: P.coral, pulse: true, label: "SOS" };
             const here = cands.filter((c, i) => c.location_id === id && i <= shown);
-            if (here.some((c) => c.reachable)) return { ring: "#356A48" };
+            if (here.some((c) => c.reachable)) return { ring: P.green };
             return undefined;
           }} />
       ) : <div className="py-20 text-center text-sm text-muted">Select an emergency to evaluate.</div>}
@@ -81,13 +82,13 @@ export default function GreedyViz() {
               const isBest = final && c.selected;
               return (
                 <motion.li key={c.team_id} animate={{ opacity: seen ? 1 : 0.4 }}
-                  className={`rounded-lg border px-3 py-2 text-[13px] ${isBest ? "border-green bg-green/[0.06]" : i === shown ? "border-ochre bg-ochre/10" : "border-line"}`}>
+                  className={`rounded-lg border px-3 py-2 text-[13px] ${isBest ? "border-green bg-green/[0.06]" : i === shown ? "border-gold bg-gold/10" : "border-line"}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{c.team}</span>
                     <span className="num text-xs">{seen ? (c.distance !== null ? `${c.distance} km` : "—") : "?"}</span>
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
-                    <motion.div className={`h-full ${isBest ? "bg-green" : "bg-copper/60"}`} initial={{ width: 0 }}
+                    <motion.div className={`h-full ${isBest ? "bg-green" : "bg-amber/60"}`} initial={{ width: 0 }}
                       animate={{ width: seen && c.distance !== null ? `${Math.max(4, (c.distance / maxDist) * 100)}%` : 0 }} />
                   </div>
                   {seen && <div className="mt-1 text-xs text-muted">{c.location} · {c.reason}</div>}

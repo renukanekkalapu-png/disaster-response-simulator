@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { Line, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -18,8 +19,8 @@ export interface MapProps {
   operations: Operation[];
   selection: MapSelection;
   onSelect: (s: MapSelection) => void;
-  highlightRoute?: number[] | null;     // active route (solid chestnut)
-  previewRoute?: number[] | null;       // proposed route (dashed teal)
+  highlightRoute?: number[] | null;     // active route (solid glow)
+  previewRoute?: number[] | null;       // proposed route (dashed sky)
   selectedEmergency?: string | null;
   onSelectEmergency?: (id: string) => void;
 }
@@ -34,12 +35,12 @@ function Terrain() {
       {/* water */}
       <mesh position={[0, WATER_LEVEL, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[TERRAIN_W - 0.1, TERRAIN_D - 0.1]} />
-        <meshStandardMaterial color="#3E7D7D" transparent opacity={0.55} roughness={0.25} metalness={0.1} />
+        <meshStandardMaterial color="#1D4C63" transparent opacity={0.7} roughness={0.25} metalness={0.1} />
       </mesh>
       {/* base slab */}
       <mesh position={[0, -0.75, 0]}>
         <boxGeometry args={[TERRAIN_W, 1.2, TERRAIN_D]} />
-        <meshStandardMaterial color="#d9cfbd" roughness={1} />
+        <meshStandardMaterial color={P.well} roughness={1} />
       </mesh>
     </group>
   );
@@ -53,7 +54,7 @@ function RoadLine({ road, a, b, selected, hovered, onHover, onClick, onRoute }: 
   const pts = useMemo(() => drapedLine(ax, az, bx, bz), [ax, az, bx, bz]);
   const blocked = road.status === "Blocked";
   const mid = pts[Math.floor(pts.length / 2)];
-  const color = blocked ? "#9B4A25" : selected || hovered ? "#292B28" : "#f3ede1";
+  const color = blocked ? P.coral : selected || hovered ? P.ink : P.muted;
   return (
     <group>
       {/* wide invisible hit area */}
@@ -61,19 +62,19 @@ function RoadLine({ road, a, b, selected, hovered, onHover, onClick, onRoute }: 
         onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(road.id); document.body.style.cursor = "pointer"; }}
         onPointerOut={() => { onHover(null); document.body.style.cursor = ""; }}
         onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onClick(); }} />
-      {!blocked && <Line points={pts} color="#5d5a4d" lineWidth={onRoute ? 0 : 5.5} transparent opacity={0.35} />}
+      {!blocked && <Line points={pts} color={P.night} lineWidth={onRoute ? 0 : 5.5} transparent opacity={0.35} />}
       <Line points={pts} color={color} lineWidth={selected || hovered ? 4 : blocked ? 3 : 3}
         dashed={blocked} dashSize={0.25} gapSize={0.18} />
       {blocked && (
         <group position={[mid[0], mid[1] + 0.18, mid[2]]}>
-          <mesh rotation={[0, Math.PI / 4, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color="#9B4A25" /></mesh>
-          <mesh rotation={[0, -Math.PI / 4, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color="#9B4A25" /></mesh>
+          <mesh rotation={[0, Math.PI / 4, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color={P.coral} /></mesh>
+          <mesh rotation={[0, -Math.PI / 4, 0]}><boxGeometry args={[0.42, 0.08, 0.09]} /><meshStandardMaterial color={P.coral} /></mesh>
         </group>
       )}
       {(hovered || selected) && (
         <group position={[mid[0], mid[1], mid[2]]}>
           <MapLabel front y={0.45} text={`${road.code} · ${a.name} to ${b.name} · ${road.distance} km · ${road.status}`}
-            className="rounded-md bg-charcoal px-2 py-1 text-xs text-white shadow" />
+            className="rounded-md bg-raised px-2 py-1 text-xs text-ink shadow" />
         </group>
       )}
     </group>
@@ -128,29 +129,29 @@ function LocationMarker({ loc, selected, hovered, onHover, onClick, emergencyCou
       <group ref={ref} {...handlers}>
         {loc.kind === "rescue_centre" && (
           <>
-            <mesh position={[0, 0.22, 0]} castShadow><boxGeometry args={[0.5, 0.44, 0.5]} /><meshStandardMaterial color="#356A48" roughness={0.6} /></mesh>
-            <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.56, 0.06, 0.56]} /><meshStandardMaterial color="#F5F1E9" /></mesh>
+            <mesh position={[0, 0.22, 0]} castShadow><boxGeometry args={[0.5, 0.44, 0.5]} /><meshStandardMaterial color={P.green} roughness={0.6} /></mesh>
+            <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.56, 0.06, 0.56]} /><meshStandardMaterial color={P.ink} /></mesh>
           </>
         )}
         {loc.kind === "hospital" && (
           <>
-            <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.3, 0.32, 0.4, 24]} /><meshStandardMaterial color="#F5F1E9" roughness={0.7} /></mesh>
-            <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.34, 0.06, 0.1]} /><meshStandardMaterial color="#9B4A25" /></mesh>
-            <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.1, 0.06, 0.34]} /><meshStandardMaterial color="#9B4A25" /></mesh>
+            <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.3, 0.32, 0.4, 24]} /><meshStandardMaterial color={P.ink} roughness={0.7} /></mesh>
+            <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.34, 0.06, 0.1]} /><meshStandardMaterial color={P.coral} /></mesh>
+            <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.1, 0.06, 0.34]} /><meshStandardMaterial color={P.coral} /></mesh>
           </>
         )}
         {loc.kind === "town" && (
-          <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.22, 0.3, 0.4, 6]} /><meshStandardMaterial color="#3E7D7D" roughness={0.7} /></mesh>
+          <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.22, 0.3, 0.4, 6]} /><meshStandardMaterial color={P.slate} roughness={0.7} /></mesh>
         )}
         {loc.kind === "junction" && (
-          <mesh position={[0, 0.14, 0]}><sphereGeometry args={[0.18, 20, 16]} /><meshStandardMaterial color="#77766F" /></mesh>
+          <mesh position={[0, 0.14, 0]}><sphereGeometry args={[0.18, 20, 16]} /><meshStandardMaterial color={P.muted} /></mesh>
         )}
         {selected && (
-          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.45, 0.55, 40]} /><meshBasicMaterial color="#292B28" /></mesh>
+          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.45, 0.55, 40]} /><meshBasicMaterial color={P.ink} /></mesh>
         )}
       </group>
       <MapLabel y={0.95} text={loc.name} count={emergencyCount}
-        className={`rounded-md px-2 py-0.5 text-xs font-medium shadow-sm ${hovered || selected ? "bg-charcoal text-white" : "bg-white/90 text-charcoal"}`} />
+        className={`rounded-md px-2 py-0.5 text-xs font-medium shadow-sm ${hovered || selected ? "bg-raised text-ink" : "bg-glass/90 text-ink"}`} />
     </group>
   );
 }
@@ -174,7 +175,7 @@ function EmergencyBeacon({ em, x, z, selected, onClick }: { em: Emergency; x: nu
         <ringGeometry args={[0.32, 0.4, 40]} />
         <meshBasicMaterial color={color} transparent opacity={0.6} depthWrite={false} />
       </mesh>
-      {selected && <MapLabel y={height + 0.4} text={em.id} color={color} className="num rounded-md px-2 py-0.5 text-xs font-semibold text-white" />}
+      {selected && <MapLabel front y={height + 1.1} text={em.id} color={color} className="num rounded-md px-2 py-0.5 text-xs font-semibold text-night" />}
     </group>
   );
 }
@@ -191,7 +192,7 @@ function TeamMarker({ x, z, color, label }: { x: number; z: number; color: strin
   return (
     <group ref={ref} position={[x, groundAt(x, z) + 0.42, z]}>
       <mesh><octahedronGeometry args={[0.16]} /><meshStandardMaterial color={color} roughness={0.4} /></mesh>
-      {label && <MapLabel y={-0.55} text={label} color={color} className="rounded px-1.5 py-0.5 text-xs font-semibold text-white" />}
+      {label && <MapLabel y={-0.55} text={label} color={color} className="rounded px-1.5 py-0.5 text-xs font-semibold text-night" />}
     </group>
   );
 }
@@ -240,11 +241,11 @@ export default function DisasterMap3D(props: MapProps) {
   return (
     <Canvas className="isolate" camera={{ position: [0, 20, 18.5], fov: BASE_FOV }} dpr={[1, 2]} onPointerMissed={() => onSelect(null)}
       gl={{ antialias: true, preserveDrawingBuffer: false }}>
-      <color attach="background" args={["#F5F1E9"]} />
-      <fog attach="fog" args={["#F5F1E9", 28, 52]} />
-      <hemisphereLight args={["#fffaf0", "#7d7462", 0.85]} />
-      <directionalLight position={[-8, 14, 6]} intensity={1.6} color="#fff4e0" />
-      <directionalLight position={[10, 6, -8]} intensity={0.35} color="#cfe3e3" />
+      <color attach="background" args={[P.night]} />
+      <fog attach="fog" args={[P.night, 28, 52]} />
+      <hemisphereLight args={["#B9CCDA", "#1B2A36", 1.3]} />
+      <directionalLight position={[-8, 14, 6]} intensity={1.9} color="#CFE0EE" />
+      <directionalLight position={[10, 6, -8]} intensity={0.35} color="#7FA8C4" />
 
       <Terrain />
 
@@ -259,8 +260,8 @@ export default function DisasterMap3D(props: MapProps) {
         );
       })}
 
-      {highlightRoute && highlightRoute.length > 1 && <RouteLine route={highlightRoute} byId={byId} color="#9B4A25" />}
-      {previewRoute && previewRoute.length > 1 && <RouteLine route={previewRoute} byId={byId} color="#3E7D7D" dashed />}
+      {highlightRoute && highlightRoute.length > 1 && <RouteLine route={highlightRoute} byId={byId} color={P.glow} />}
+      {previewRoute && previewRoute.length > 1 && <RouteLine route={previewRoute} byId={byId} color={P.sky} dashed />}
 
       {locations.map((l) => (
         <LocationMarker key={l.id} loc={l} emergencyCount={perLoc.get(l.id) ?? 0}
@@ -278,7 +279,7 @@ export default function DisasterMap3D(props: MapProps) {
           const [x, z] = toWorld(op.position.x, op.position.y);
           // once on scene, park in front of the place so the team tag never covers its name
           const [ox, oz] = op.arrived ? [-0.7, 0.7] : [0, 0];
-          return <TeamMarker key={t.id} x={x + ox} z={z + oz} color="#B56928" label={t.name.replace(" Unit", "")} />;
+          return <TeamMarker key={t.id} x={x + ox} z={z + oz} color={P.amber} label={t.name.replace(" Unit", "")} />;
         }
         const l = byId.get(t.location_id);
         if (!l) return null;
@@ -286,7 +287,7 @@ export default function DisasterMap3D(props: MapProps) {
         idleCount.set(l.id, n + 1);
         const [x, z] = toWorld(l.x, l.y);
         const ang = -2.2 - n * 0.9;
-        return <TeamMarker key={t.id} x={x + Math.cos(ang) * 0.6} z={z + Math.sin(ang) * 0.6} color="#356A48" />;
+        return <TeamMarker key={t.id} x={x + Math.cos(ang) * 0.6} z={z + Math.sin(ang) * 0.6} color={P.green} />;
       })}
 
       <FitWidth />

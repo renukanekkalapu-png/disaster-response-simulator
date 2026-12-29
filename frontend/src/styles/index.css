@@ -1,49 +1,54 @@
 @import "tailwindcss";
 
 @theme {
-  --color-chestnut: #9b4a25;
-  --color-chestnut-dark: #7e3b1d;
-  --color-copper: #b56928;
-  --color-ochre: #c6af21;
-  --color-green: #356a48;
-  --color-teal: #3e7d7d;
-  --color-ivory: #f5f1e9;
-  --color-paper: #fbf9f4;
-  --color-charcoal: #292b28;
-  --color-muted: #65645d; /* 5:1 on ivory */
-  --color-line: #e5dfd4;
+  /* night room: dark glass lit by the route. Mirrored in palette.ts for SVG and WebGL. */
+  --color-night: #0c1218;
+  --color-well: #111a22;
+  --color-glass: #17212b;
+  --color-raised: #263543;
+  --color-line: #2c3a47;
+  --color-ink: #eaf1f5;
+  --color-muted: #9db0bd;
+  --color-slate: #7d93a2;
+  --color-glow: #7fe0d0;
+  --color-coral: #f08a6c;
+  --color-amber: #f0a95c;
+  --color-gold: #e8d060;
+  --color-green: #7ccb8a;
+  --color-sky: #85b8e8;
 
-  --font-serif: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
 }
 
 /*
- * Spec: spacing 4 / 8 / 12 / 16 / 24 / 32 px. Text 12 (labels), 13-14 (body), 18 (card title), 28 (page title).
+ * Spec: spacing 4 / 8 / 12 / 16 / 24 / 32 px. Text 12 (labels), 13-14 (body), 18 (card title), 26 (page title).
  * Nothing smaller than 12px. Cards: 16px padding, 12px radius. Gaps: 16px between cards.
  */
 @layer base {
+  html {
+    color-scheme: dark;
+  }
   html,
   body,
   #root {
     height: 100%;
   }
   body {
-    @apply bg-ivory text-charcoal font-sans antialiased;
+    @apply bg-night text-ink font-sans antialiased;
     font-feature-settings: "cv11", "ss01";
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    font-optical-sizing: auto;
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    letter-spacing: -0.015em;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-copper) 30%, transparent);
+    background: color-mix(in srgb, var(--color-glow) 30%, transparent);
   }
   :focus-visible {
-    outline: 2px solid var(--color-teal);
+    outline: 2px solid var(--color-glow);
     outline-offset: 2px;
   }
 }
@@ -57,23 +62,20 @@
     @apply text-xs font-semibold uppercase tracking-[0.1em] text-muted;
   }
   .panel {
-    @apply rounded-xl border border-line bg-white;
-    box-shadow: 1px 2px 4px rgb(41 43 40 / 0.05); /* one light source: upper left, as in the 3D map */
+    @apply rounded-xl border border-line bg-glass;
   }
   .input {
-    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-charcoal outline-none transition placeholder:text-muted/70 focus:border-teal focus:ring-2 focus:ring-teal/15;
+    @apply w-full rounded-lg border border-line bg-well px-3 py-2 text-sm text-ink outline-none transition placeholder:text-muted focus:border-glow focus:ring-2 focus:ring-glow/20;
   }
-  .topo-bg {
-    background-color: var(--color-ivory);
-    background-image: radial-gradient(circle at 1px 1px, rgb(41 43 40 / 0.06) 1px, transparent 0);
-    background-size: 22px 22px;
+  .room-bg {
+    background-color: var(--color-night);
   }
 }
 
 /* thin scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d8d0c2 transparent;
+  scrollbar-color: #3b4d5c transparent;
 }
 
 /* Disaster Replay: flowing route dashes and a minimal scrubber */
@@ -86,10 +88,10 @@
 .rp-range::-moz-range-track { height: 32px; background: transparent; }
 .rp-range::-webkit-slider-thumb {
   appearance: none; width: 14px; height: 14px; margin-top: 9px; border-radius: 9999px;
-  background: #f5f1e9; border: 2px solid #b56928; box-shadow: 0 0 0 4px rgb(181 105 40 / 0.18);
+  background: #eaf1f5; border: 2px solid #7fe0d0; box-shadow: 0 0 0 4px rgb(127 224 208 / 0.2);
 }
 .rp-range::-moz-range-thumb {
-  width: 12px; height: 12px; border-radius: 9999px; background: #f5f1e9; border: 2px solid #b56928;
+  width: 12px; height: 12px; border-radius: 9999px; background: #eaf1f5; border: 2px solid #7fe0d0;
 }
 .rp-range:focus-visible { outline: none; }
-.rp-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(62 125 125 / 0.45); }
+.rp-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(127 224 208 / 0.5); }

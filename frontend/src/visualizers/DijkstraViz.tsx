@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { GraphCanvas } from "../components/GraphCanvas";
@@ -5,7 +6,7 @@ import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
 import type { DijkstraResult, DijkstraStep } from "../types/api";
-import { Callout, LAB_GRAPH_HEIGHT, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
+import { LAB_GRAPH_HEIGHT, LabSection, PlayerControls, StepLog, useLiveAdopt, Tile, useTracePlayer } from "./common";
 
 interface Frame {
   dist: (number | null)[];
@@ -28,6 +29,13 @@ function frameAt(r: DijkstraResult, k: number, n: number): Frame {
     else if (s.type === "no_improve" || s.type === "skip_blocked" || s.type === "skip_visited") f.edge = { from: s.from, to: s.to, kind: s.type };
   }
   return f;
+}
+
+/** Light reaches as far as the last finalised vertex: Dijkstra finalises places in order of distance. */
+function waveOf(r: DijkstraResult, f: Frame) {
+  if (f.current === null) return undefined;
+  const dist = new Map([...f.visited].map((v) => [v, f.dist[v] ?? 0]));
+  return { from: r.source, to: f.current, reach: Math.max(...dist.values()), dist };
 }
 
 export default function DijkstraViz() {
@@ -94,61 +102,73 @@ export default function DijkstraViz() {
       </div>}
       visual={result && frame ? (
         <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT}
+          wave={waveOf(result, frame)}
           path={done && result.reachable ? result.path : undefined}
           nodeStyle={(id) => {
             const d = frame.dist[id];
             const st = { label: d === null ? "∞" : String(d) } as { label: string; fill?: string; ring?: string; pulse?: boolean; dim?: boolean };
-            if (frame.visited.has(id)) st.fill = "#356A48";
-            if (id === frame.current) { st.ring = "#C6AF21"; st.pulse = true; }
-            if (id === result.target) st.ring = st.ring ?? "#9B4A25";
+            if (frame.visited.has(id)) st.fill = P.glow;
+            if (id === frame.current) { st.ring = P.gold; st.pulse = true; }
+            if (id === result.target) st.ring = st.ring ?? P.ink;
             if (done && d === null) st.dim = true;
             return st;
           }}
           edgeStyle={(r) => {
             const e = frame.edge;
             if (e && ((r.from === e.from && r.to === e.to) || (r.from === e.to && r.to === e.from))) {
-              return { color: e.kind === "relax" ? "#C6AF21" : e.kind === "skip_blocked" ? "#9B4A25" : "#77766F", width: 9 };
+              return { color: e.kind === "relax" ? P.gold : e.kind === "skip_blocked" ? P.coral : P.muted, width: 9 };
             }
             const a = r.from, b = r.to;
-            if (frame.prev[b] === a || frame.prev[a] === b) return { color: "#3E7D7D", width: 5 };
+            if (frame.prev[b] === a || frame.prev[a] === b) return { color: P.glowDim, width: 4 };
             return undefined;
           }} />
       ) : <div className="py-20 text-center text-sm text-muted">{err ?? "Running…"}</div>}
-      side={<>
-        {result && (
-          <Callout tone={done ? (result.reachable ? "ok" : "warn") : "info"}>
-            <span className="eyebrow mr-2">{label}</span>
-            {done
-              ? result.reachable ? <>Shortest route: <strong>{result.path_names.join(" → ")}</strong> — <span className="num font-semibold">{result.total_distance} km</span></>
-                : <>No open route from {name(result.source)} to {name(result.target)}.</>
-              : <>Press play to replay {steps.length} steps recorded by the C implementation.</>}
-          </Callout>
-        )}
-        <div className="panel p-4">
-          <div className="eyebrow mb-3">Execution trace</div>
-          <StepLog lines={lines as string[]} index={player.index} />
-        </div>
-        {frame && (
-          <div className="panel p-4">
-            <div className="eyebrow mb-2">dist[] and prev[]</div>
-            <table className="w-full text-[13px]">
+      side={frame && result && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-4 gap-3">
+            <Tile label={`To ${name(result.target)}`} className="col-span-2">
+              <span className={`text-[32px] ${done && result.reachable ? "text-glow" : ""}`}>{frame.dist[result.target] ?? "∞"}</span>
+              {frame.dist[result.target] !== null && <span className="ml-1.5 text-sm text-muted">km</span>}
+            </Tile>
+            <Tile label="Visited"><span className="text-[24px]">{frame.visited.size}</span></Tile>
+            <Tile label="Step"><span className="text-[24px]">{Math.max(0, player.index + 1)}</span></Tile>
+          </div>
+
+          <div className={`panel min-h-[88px] p-4 ${done && result.reachable ? "border-glow/40" : ""}`}>
+            <div className="eyebrow mb-1">{label}</div>
+            <p className="text-[13px] leading-snug">
+              {done
+                ? result.reachable ? <>Shortest route: {result.path_names.join(" → ")}</>
+                  : <>No open route from {name(result.source)} to {name(result.target)}.</>
+                : lines[player.index] ?? <>Press play to replay {steps.length} steps recorded by the C implementation.</>}
+            </p>
+          </div>
+
+          <div className="panel px-4 py-3">
+            <div className="eyebrow mb-1">dist[] and prev[]</div>
+            <table className="w-full table-fixed text-[13px]">
               <tbody>
                 {state.locations.map((l) => (
-                  <tr key={l.id} className={`border-b border-line/60 last:border-0 ${frame.visited.has(l.id) ? "" : "text-muted"}`}>
-                    <td className="py-1 pr-2">{l.name}</td>
-                    <td className="num w-12 py-1 text-right">
-                      <motion.span key={`${l.id}-${frame.dist[l.id]}`} initial={frame.changed === l.id ? { backgroundColor: "#C6AF21" } : false}
-                        animate={{ backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 0.8 }} className="rounded px-1">
+                  <tr key={l.id} className={`border-b border-line/60 last:border-0 ${l.id === frame.current ? "text-gold" : frame.visited.has(l.id) ? "" : "text-muted"}`}>
+                    <td className="truncate py-1">{l.name}</td>
+                    <td className="num w-10 py-1 text-right">
+                      <motion.span key={`${l.id}-${frame.dist[l.id]}`} initial={frame.changed === l.id ? { backgroundColor: `${P.gold}99` } : false}
+                        animate={{ backgroundColor: `${P.gold}00` }} transition={{ duration: 0.8 }} className="rounded px-1">
                         {frame.dist[l.id] ?? "∞"}
                       </motion.span>
                     </td>
-                    <td className="w-28 truncate py-1 pl-2 text-right text-muted">{frame.prev[l.id] >= 0 ? `← ${name(frame.prev[l.id])}` : "—"}</td>
+                    <td className="w-[124px] truncate py-1 pl-2 text-right text-xs text-muted">{frame.prev[l.id] >= 0 ? `← ${name(frame.prev[l.id]).replace(" Rescue Centre", "")}` : "-"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-      </>} />
+
+          <div className="panel p-4">
+            <div className="eyebrow mb-3">Execution trace</div>
+            <StepLog lines={lines as string[]} index={player.index} />
+          </div>
+        </div>
+      )} />
   );
 }

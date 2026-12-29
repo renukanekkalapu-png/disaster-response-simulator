@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Search } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -83,33 +84,33 @@ export default function HashViz() {
         <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
           <div>
             <div className="num mb-2 text-[13px] text-muted">h = (h × {M} + c) mod {B}</div>
-            <div className="num rounded-lg border border-line bg-paper p-2 text-xs">
+            <div className="num rounded-lg border border-line bg-well p-2 text-xs">
               {chars.length === 0 && <div className="p-3 text-center text-muted">Search a key to compute its hash.</div>}
               {chars.map((c) => (
-                <div key={c.index} className={`flex items-center justify-between rounded px-2 py-0.5 transition-colors ${c.index === charIdx && bucket < 0 ? "bg-ochre/25" : c.index <= charIdx ? "" : "opacity-30"}`}>
+                <div key={c.index} className={`flex items-center justify-between rounded px-2 py-0.5 transition-colors ${c.index === charIdx && bucket < 0 ? "bg-gold/25" : c.index <= charIdx ? "" : "opacity-30"}`}>
                   <span><span className="font-semibold">'{c.char}'</span> <span className="text-muted">{c.code}</span></span>
                   <span className="text-muted">({c.before}·{M}+{c.code})%{B}</span>
                   <span className="font-semibold">{c.after}</span>
                 </div>
               ))}
-              {bucket >= 0 && <div className="mt-1 border-t border-line px-2 pt-1 text-right font-semibold text-teal">bucket = {bucket}</div>}
+              {bucket >= 0 && <div className="mt-1 border-t border-line px-2 pt-1 text-right font-semibold text-sky">bucket = {bucket}</div>}
             </div>
           </div>
           <div className="space-y-1.5">
             {table?.buckets.map((b) => (
-              <div key={b.index} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${b.index === bucket ? (collision && result !== "found" ? "bg-ochre/15" : "bg-teal/10") : ""}`}>
-                <span className={`num flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-xs font-semibold ${b.index === bucket ? "border-teal bg-teal text-white" : "border-line bg-white"}`}>{b.index}</span>
+              <div key={b.index} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${b.index === bucket ? (collision && result !== "found" ? "bg-gold/15" : "bg-sky/10") : ""}`}>
+                <span className={`num flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-xs font-semibold ${b.index === bucket ? "border-sky bg-sky text-night" : "border-line bg-glass"}`}>{b.index}</span>
                 <div className="flex flex-wrap items-center gap-1">
                   <AnimatePresence initial={false}>
                     {b.chain.map((n, i) => {
                       const hiddenUntilInsert = insertedAt && insertedAt.bucket === b.index && insertedAt.position === i && result !== "inserted";
                       if (hiddenUntilInsert) return null;
                       const active = b.index === bucket && i === pos;
-                      const color = active ? (result === "found" || result === "inserted" ? "#356A48" : "#C6AF21") : "#E5DFD4";
+                      const color = active ? (result === "found" || result === "inserted" ? P.green : P.gold) : P.line;
                       return (
                         <motion.span key={n.key} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center gap-1">
                           <ArrowRight size={12} className="text-muted" />
-                          <span className="num flex items-center gap-1.5 rounded-md border-2 bg-white px-2 py-1 text-xs" style={{ borderColor: color }}>
+                          <span className="num flex items-center gap-1.5 rounded-md border-2 bg-glass px-2 py-1 text-xs" style={{ borderColor: color }}>
                             <span className="h-1.5 w-1.5 rounded-full" style={{ background: SEVERITY_COLOR[n.severity] }} />{n.key}
                           </span>
                         </motion.span>

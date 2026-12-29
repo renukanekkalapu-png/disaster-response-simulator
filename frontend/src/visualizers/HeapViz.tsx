@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { Button, SEVERITY_COLOR } from "../components/ui";
@@ -83,7 +84,7 @@ export default function HeapViz() {
     const idx = i - (2 ** lvl - 1);
     return { x: ((idx + 0.5) / 2 ** lvl) * W, y: lvl * LH + 36 };
   };
-  const hiColor = frame.kind === "swap" ? "#9B4A25" : frame.kind === "compare" ? "#C6AF21" : "#3E7D7D";
+  const hiColor = frame.kind === "swap" ? P.coral : frame.kind === "compare" ? P.gold : P.sky;
 
   return (
     <LabSection title="Min heap — emergency priority queue" source="min_heap.c"
@@ -113,7 +114,7 @@ export default function HeapViz() {
           <div className="relative mx-auto" style={{ width: W, maxWidth: "100%", height: levels * LH + 20 }}>
             <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${W} ${levels * LH + 20}`} preserveAspectRatio="none">
               {arr.map((_, i) => i > 0 && (
-                <line key={i} x1={pos(i).x} y1={pos(i).y} x2={pos(Math.floor((i - 1) / 2)).x} y2={pos(Math.floor((i - 1) / 2)).y} stroke="#E5DFD4" strokeWidth={2} />
+                <line key={i} x1={pos(i).x} y1={pos(i).y} x2={pos(Math.floor((i - 1) / 2)).x} y2={pos(Math.floor((i - 1) / 2)).y} stroke={P.line} strokeWidth={2} />
               ))}
             </svg>
             <AnimatePresence>
@@ -121,8 +122,8 @@ export default function HeapViz() {
                 <motion.div key={c.id} layout initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1, left: `${(pos(i).x / W) * 100}%`, top: pos(i).y }}
                   exit={{ opacity: 0, scale: 0.6, y: -20 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}
                   className="absolute -translate-x-1/2 -translate-y-1/2">
-                  <div className="flex w-[86px] flex-col items-center rounded-lg border-2 bg-white px-1.5 py-1 shadow-sm transition-colors"
-                    style={{ borderColor: frame.hi.includes(i) ? hiColor : "#E5DFD4" }}>
+                  <div className="flex w-[86px] flex-col items-center rounded-lg border-2 bg-glass px-1.5 py-1 shadow-sm transition-colors"
+                    style={{ borderColor: frame.hi.includes(i) ? hiColor : P.line }}>
                     <span className="num text-xs font-semibold">{c.id}</span>
                     <span className="flex items-center gap-1 text-xs" style={{ color: SEVERITY_COLOR[c.severity] }}>
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: SEVERITY_COLOR[c.severity] }} />
@@ -141,7 +142,7 @@ export default function HeapViz() {
             <div className="flex flex-wrap gap-1">
               {arr.map((c, i) => (
                 <motion.div key={i} layout className="flex w-[74px] flex-col items-center rounded-md border px-1 py-1 text-xs"
-                  style={{ borderColor: frame.hi.includes(i) ? hiColor : "#E5DFD4", background: frame.hi.includes(i) ? `${hiColor}14` : "#fff" }}>
+                  style={{ borderColor: frame.hi.includes(i) ? hiColor : P.line, background: frame.hi.includes(i) ? `${hiColor}14` : P.glass }}>
                   <span className="num text-muted">{i}</span>
                   <span className="num font-semibold">{c ? c.id.replace("EM-", "") : "∅"}</span>
                   <span className="num text-muted">{c ? `${-c.priority}, ${c.seq}` : ""}</span>
@@ -158,7 +159,7 @@ export default function HeapViz() {
         {frame.extracted && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="panel flex items-center justify-between p-4">
             <span className="eyebrow">Extracted</span>
-            <span className="num font-semibold text-chestnut">{frame.extracted.id} · {frame.extracted.severity}</span>
+            <span className="num font-semibold text-coral">{frame.extracted.id} · {frame.extracted.severity}</span>
           </motion.div>
         )}
         {scenario && (

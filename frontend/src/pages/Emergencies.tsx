@@ -59,7 +59,7 @@ export default function Emergencies() {
               <form onSubmit={search} className="relative min-w-[240px] flex-1">
                 <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input className="input num pl-9 pr-24" placeholder="Search by ID, e.g. EM-1004" value={query} onChange={(e) => setQuery(e.target.value)} />
-                <button type="submit" className="absolute right-1.5 top-1/2 inline-flex h-7 -translate-y-1/2 items-center gap-1 rounded-md bg-charcoal px-2 text-xs font-medium text-white">
+                <button type="submit" className="absolute right-1.5 top-1/2 inline-flex h-7 -translate-y-1/2 items-center gap-1 rounded-md bg-raised px-2 text-xs font-medium text-ink">
                   <Hash size={12} /> Hash lookup
                 </button>
               </form>
@@ -75,16 +75,16 @@ export default function Emergencies() {
             <AnimatePresence>
               {lookup && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden border-b border-line bg-paper">
+                  className="overflow-hidden border-b border-line bg-well">
                   <div className="flex items-start gap-3 px-5 py-3 text-[13px]">
-                    <Hash size={16} className="mt-0.5 text-teal" />
+                    <Hash size={16} className="mt-0.5 text-sky" />
                     <div className="flex-1">
-                      {lookup.found ? <strong className="num">{lookup.id}</strong> : <strong className="num text-chestnut">{lookup.id} not found</strong>}
-                      <span className="text-muted"> — hash(“{lookup.hash.key}”) = <span className="num text-charcoal">{lookup.hash.bucket}</span>,
+                      {lookup.found ? <strong className="num">{lookup.id}</strong> : <strong className="num text-coral">{lookup.id} not found</strong>}
+                      <span className="text-muted"> — hash(“{lookup.hash.key}”) = <span className="num text-ink">{lookup.hash.bucket}</span>,
                         {" "}{comparisons} key comparison{comparisons === 1 ? "" : "s"} in that bucket’s chain. </span>
-                      <Link to="/lab?tab=hash" className="text-teal hover:underline">Step through it</Link>
+                      <Link to="/lab?tab=hash" className="text-sky hover:underline">Step through it</Link>
                     </div>
-                    <button onClick={() => setLookup(null)} className="text-muted hover:text-charcoal" aria-label="Close"><X size={14} /></button>
+                    <button onClick={() => setLookup(null)} className="text-muted hover:text-ink" aria-label="Close"><X size={14} /></button>
                   </div>
                 </motion.div>
               )}
@@ -104,7 +104,7 @@ export default function Emergencies() {
                 <tbody>
                   {list.map((e) => (
                     <tr key={e.id} onClick={() => setSelectedEmergency(e.id)}
-                      className={`cursor-pointer border-b border-line transition-colors last:border-0 ${selectedEmergency === e.id ? "bg-copper/[0.07]" : "hover:bg-paper"}`}>
+                      className={`cursor-pointer border-b border-line transition-colors last:border-0 ${selectedEmergency === e.id ? "bg-glow/10" : "hover:bg-well"}`}>
                       <td className="num px-5 py-3 font-semibold">{e.id}</td>
                       <td className="px-3 py-3">{e.location}</td>
                       <td className="px-3 py-3"><SeverityBadge severity={e.severity} /></td>
@@ -124,7 +124,7 @@ export default function Emergencies() {
             {selected ? (
               <motion.div key={selected.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
                 <Panel eyebrow="Emergency record" title={<span className="num">{selected.id}</span>}
-                  action={<button onClick={() => setSelectedEmergency(null)} className="text-muted hover:text-charcoal" aria-label="Close"><X size={16} /></button>}>
+                  action={<button onClick={() => setSelectedEmergency(null)} className="text-muted hover:text-ink" aria-label="Close"><X size={16} /></button>}>
                   <div className="mb-5"><LifecycleStepper status={selected.status} /></div>
                   <dl className="grid grid-cols-[110px_1fr] gap-y-2.5 text-sm">
                     <dt className="text-muted">Location</dt><dd>{selected.location}</dd>

@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { motion } from "motion/react";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router";
@@ -11,7 +12,7 @@ import { useSim } from "../state/SimulationContext";
 function Metric({ label, value, tone, sub, i }: { label: string; value: number | string; tone: string; sub?: string; i: number }) {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i }}
-      className="relative overflow-hidden rounded-xl border border-line bg-white px-4 py-3">
+      className="relative overflow-hidden rounded-xl border border-line bg-glass px-4 py-3">
       <span className="absolute left-0 top-0 h-full w-[3px]" style={{ background: tone }} />
       <div className="eyebrow">{label}</div>
       <div className="mt-1 flex items-baseline gap-2">
@@ -37,11 +38,11 @@ export default function Overview() {
         actions={<SimControls />} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Metric i={0} label="Total emergencies" value={m?.total_emergencies ?? "–"} tone="#292B28" />
-        <Metric i={1} label="Critical" value={m?.critical_emergencies ?? "–"} tone="#9B4A25" sub="open" />
-        <Metric i={2} label="Pending" value={m?.pending_emergencies ?? "–"} tone="#C6AF21" sub="queued + prioritised" />
-        <Metric i={3} label="Available teams" value={m ? `${m.available_teams}` : "–"} tone="#356A48" sub={m ? `of ${m.total_teams}` : undefined} />
-        <Metric i={4} label="Completed rescues" value={m?.completed_rescues ?? "–"} tone="#3E7D7D" />
+        <Metric i={0} label="Total emergencies" value={m?.total_emergencies ?? "–"} tone={P.muted} />
+        <Metric i={1} label="Critical" value={m?.critical_emergencies ?? "–"} tone={P.coral} sub="open" />
+        <Metric i={2} label="Pending" value={m?.pending_emergencies ?? "–"} tone={P.gold} sub="queued + prioritised" />
+        <Metric i={3} label="Available teams" value={m ? `${m.available_teams}` : "–"} tone={P.green} sub={m ? `of ${m.total_teams}` : undefined} />
+        <Metric i={4} label="Completed rescues" value={m?.completed_rescues ?? "–"} tone={P.glow} />
       </div>
 
       <div className="mt-4">
@@ -50,18 +51,18 @@ export default function Overview() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Panel eyebrow="Live graph from the C backend" title="Valley map"
-          action={<Link to="/map" className="inline-flex items-center gap-1 text-sm text-teal hover:underline">Open 3D map <ArrowUpRight size={14} /></Link>}
+          action={<Link to="/map" className="inline-flex items-center gap-1 text-sm text-sky hover:underline">Open 3D map <ArrowUpRight size={14} /></Link>}
           bodyClass="p-2">
           {state ? (
             <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)} path={activePath} height="max(280px, calc(100dvh - 506px))" showWeights={false} />
           ) : <div className="h-[280px]" />}
           <div className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-3 text-xs text-muted">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-green" /> Rescue centre</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-chestnut" /> Hospital</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-[3px] border-coral bg-ink" /> Hospital</span>
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rotate-45 bg-green" /> Team (available)</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rotate-45 bg-copper" /> Team (on a rescue)</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ochre" /> Emergency</span>
-            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 border-t-2 border-dashed border-chestnut" /> Blocked road</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rotate-45 bg-amber" /> Team (on a rescue)</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-gold" /> Emergency</span>
+            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 border-t-2 border-dashed border-coral" /> Blocked road</span>
           </div>
         </Panel>
 
@@ -75,12 +76,12 @@ export default function Overview() {
               return (
                 <li key={op.emergency_id} className="rounded-lg border border-line p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <button className="num text-sm font-semibold hover:text-chestnut" onClick={() => setSelectedEmergency(op.emergency_id)}>{op.emergency_id}</button>
+                    <button className="num text-sm font-semibold hover:text-glow" onClick={() => setSelectedEmergency(op.emergency_id)}>{op.emergency_id}</button>
                     <StatusBadge status={op.status} onScene={op.arrived} />
                   </div>
                   <div className="mt-1 text-[13px] text-muted">{op.team} · {op.route_names.join(" → ")}</div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-                    <motion.div className={`h-full ${op.route_blocked ? "bg-ochre" : "bg-copper"}`} initial={false} animate={{ width: `${pct}%` }} />
+                    <motion.div className={`h-full ${op.route_blocked ? "bg-gold" : "bg-amber"}`} initial={false} animate={{ width: `${pct}%` }} />
                   </div>
                   <div className="mt-2 flex items-center justify-between text-xs">
                     <span className="num text-muted">{op.progress.toFixed(0)} / {op.distance} km{op.arrived ? " · on scene" : ""}{op.route_blocked ? " · route blocked" : ""}</span>
@@ -98,12 +99,12 @@ export default function Overview() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Panel eyebrow="Newest first" title="Recent emergencies"
-          action={<Link to="/emergencies" className="inline-flex items-center gap-1 text-sm text-teal hover:underline">All emergencies <ArrowUpRight size={14} /></Link>}
+          action={<Link to="/emergencies" className="inline-flex items-center gap-1 text-sm text-sky hover:underline">All emergencies <ArrowUpRight size={14} /></Link>}
           bodyClass="p-0">
           <table className="w-full text-sm">
             <tbody>
               {recent.map((e) => (
-                <tr key={e.id} className="border-b border-line last:border-0 hover:bg-paper">
+                <tr key={e.id} className="border-b border-line last:border-0 hover:bg-well">
                   <td className="num px-5 py-3 font-semibold">{e.id}</td>
                   <td className="px-3 py-3">{e.location}</td>
                   <td className="hidden max-w-[260px] truncate px-3 py-3 text-muted 2xl:table-cell">{e.description}</td>

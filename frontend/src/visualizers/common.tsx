@@ -47,21 +47,21 @@ export type Player = ReturnType<typeof useTracePlayer>;
 export function PlayerControls({ player, count }: { player: Player; count: number }) {
   const disabled = count === 0;
   const base = "flex h-8 items-center justify-center rounded-md border transition disabled:opacity-40";
-  const btn = `${base} w-8 border-line bg-white text-charcoal hover:border-charcoal/30`;
+  const btn = `${base} w-8 border-line bg-glass text-ink hover:border-ink/30`;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button className={btn} onClick={player.reset} disabled={disabled} aria-label="Reset" title="Reset"><RotateCcw size={14} /></button>
       <button className={btn} onClick={player.prev} disabled={disabled || player.index < 0} aria-label="Previous step" title="Previous step"><ChevronLeft size={15} /></button>
       {player.playing ? (
-        <button className={`${base} gap-1.5 border-line bg-white px-3 text-[13px] font-medium text-charcoal`} onClick={player.pause} disabled={disabled}><Pause size={14} /> Pause</button>
+        <button className={`${base} gap-1.5 border-line bg-glass px-3 text-[13px] font-medium text-ink`} onClick={player.pause} disabled={disabled}><Pause size={14} /> Pause</button>
       ) : (
-        <button className={`${base} gap-1.5 border-charcoal bg-charcoal px-3 text-[13px] font-medium text-white hover:bg-charcoal/90`} onClick={player.play} disabled={disabled}>
+        <button className={`${base} gap-1.5 border-glow bg-glow px-3 text-[13px] font-medium text-night hover:bg-glow/85`} onClick={player.play} disabled={disabled}>
           <Play size={14} /> {player.done && count > 0 ? "Replay" : "Play"}
         </button>
       )}
       <button className={btn} onClick={player.next} disabled={disabled || player.done} aria-label="Next step" title="Next step"><ChevronRight size={15} /></button>
       <span className="num ml-1 text-xs text-muted">step {Math.max(0, player.index + 1)} / {count}</span>
-      <select className="ml-auto h-8 rounded-md border border-line bg-white px-2 text-xs" value={player.speed}
+      <select className="ml-auto h-8 rounded-md border border-line bg-glass px-2 text-xs" value={player.speed}
         onChange={(e) => player.setSpeed(Number(e.target.value))} aria-label="Speed">
         <option value={1200}>0.5×</option>
         <option value={700}>1×</option>
@@ -76,9 +76,9 @@ export function Complexity({ items }: { items: { label: string; value: string }[
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((c) => (
-        <span key={c.label} className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-2 py-1 text-xs">
+        <span key={c.label} className="inline-flex items-center gap-2 rounded-md border border-line bg-well px-2 py-1 text-xs">
           <span className="text-muted">{c.label}</span>
-          <span className="num font-semibold text-charcoal">{c.value}</span>
+          <span className="num font-semibold text-ink">{c.value}</span>
         </span>
       ))}
     </div>
@@ -97,8 +97,8 @@ export function StepLog({ lines, index, empty = "Run an operation to see its tra
     <ol ref={ref} className="relative max-h-[300px] space-y-0.5 overflow-y-auto pr-1">
       {lines.map((l, i) => (
         <li key={i} data-i={i}
-          className={`flex gap-2.5 rounded-md px-2 py-1.5 text-[13px] leading-snug transition-colors ${i === index ? "bg-charcoal text-white" : i < index ? "text-charcoal" : "text-muted"}`}>
-          <span className={`num w-6 shrink-0 text-right ${i === index ? "text-white/60" : "text-muted"}`}>{i + 1}</span>
+          className={`flex gap-2.5 rounded-md px-2 py-1.5 text-[13px] leading-snug transition-colors ${i === index ? "bg-raised text-ink" : i < index ? "text-ink" : "text-muted"}`}>
+          <span className={`num w-6 shrink-0 text-right ${i === index ? "text-muted" : "text-muted"}`}>{i + 1}</span>
           <span>{l}</span>
         </li>
       ))}
@@ -128,7 +128,7 @@ export function LabSection({ title, summary, complexity, controls, visual, side,
         <div className="panel p-4">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="eyebrow">How it works</span>
-            {source && <span className="num rounded-md bg-charcoal px-2 py-1 text-xs text-ivory">{source}</span>}
+            {source && <span className="num rounded-md bg-raised px-2 py-1 text-xs text-ink">{source}</span>}
           </div>
           <div className="text-sm leading-relaxed text-muted">{summary}</div>
         </div>
@@ -138,8 +138,18 @@ export function LabSection({ title, summary, complexity, controls, visual, side,
   );
 }
 
+/** Small fact tile. Its size in the grid shows how much the number matters. */
+export function Tile({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`panel min-w-0 px-3 py-2 ${className}`}>
+      <div className="truncate text-xs text-muted">{label}</div>
+      <div className="num mt-1 flex h-10 items-baseline leading-10">{children}</div>
+    </div>
+  );
+}
+
 export function Callout({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" | "ok" }) {
-  const cls = tone === "warn" ? "border-ochre/50 bg-ochre/10" : tone === "ok" ? "border-green/30 bg-green/[0.07]" : "border-teal/25 bg-teal/[0.06]";
+  const cls = tone === "warn" ? "border-gold/50 bg-gold/10" : tone === "ok" ? "border-glow/30 bg-glow/[0.07]" : "border-sky/25 bg-sky/[0.06]";
   return (
     <AnimatePresence mode="wait">
       <motion.div key={String(children)} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}

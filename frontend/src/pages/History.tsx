@@ -20,7 +20,7 @@ export default function History() {
     <>
       <PageHeader eyebrow="Singly linked list" title="Rescue history"
         description="Each completed operation is appended to the tail of a singly linked list in C. The list below is a traversal from HEAD."
-        actions={<Link to="/lab?tab=list" className="text-sm text-teal hover:underline">Visualise in the laboratory →</Link>} />
+        actions={<Link to="/lab?tab=list" className="text-sm text-sky hover:underline">Visualise in the laboratory →</Link>} />
 
       {history && history.nodes.length > 0 && (
         <div className="mb-6 overflow-x-auto pb-2">
@@ -28,7 +28,7 @@ export default function History() {
             <span className="eyebrow mr-1">Head</span>
             {history.nodes.map((n) => (
               <div key={n.index} className="flex items-center gap-2">
-                <span className="num rounded-md border border-line bg-white px-2 py-1 text-xs font-semibold">{n.emergency_id}</span>
+                <span className="num rounded-md border border-line bg-glass px-2 py-1 text-xs font-semibold">{n.emergency_id}</span>
                 <ArrowRight size={14} className="text-muted" />
               </div>
             ))}

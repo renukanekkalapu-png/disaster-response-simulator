@@ -8,6 +8,7 @@
 // Dijkstra path, using the real road lengths (the same rule as the backend's
 // sim_operation_position).
 
+import { P } from "../styles/palette";
 import type {
   EmergencyStatus, Location, ReplayFrame, ReplaySnapshot, Road, Severity, SimState,
 } from "../types/api";
@@ -162,29 +163,29 @@ export const EVENT_LABEL: Record<string, string> = {
 
 export const eventLabel = (f: ReplayFrame) => EVENT_LABEL[f.type] ?? f.type.replace(/_/g, " ").toLowerCase();
 
-/** Dark-map palette derived from the project palette (raised in lightness for contrast on charcoal). */
+/** Replay colours by role, taken from the shared night room palette. */
 export const C = {
-  bg: "#1B1C1A",
-  panel: "#232421",
-  line: "#3A3B37",
-  road: "#5E5D56",
-  text: "#F5F1E9",
-  muted: "#9C9A92",
-  critical: "#D2503A",
-  high: "#D98230",
-  medium: "#C6AF21",
-  low: "#8D8B83",
-  available: "#4E9A68",
-  enroute: "#6F9CC4",
-  onscene: "#4FA3A3",
-  blocked: "#D2503A",
-  chestnut: "#9B4A25",
-  copper: "#B56928",
+  bg: P.night,
+  panel: P.glass,
+  line: P.line,
+  road: P.road,
+  text: P.ink,
+  muted: P.muted,
+  critical: P.coral,
+  high: P.amber,
+  medium: P.gold,
+  low: P.slate,
+  available: P.green,
+  enroute: P.sky,
+  onscene: P.glow,
+  blocked: P.coral,
+  accent: P.glow,
+  busy: P.amber,
 };
 
 export const SEVERITY_COLOR: Record<Severity, string> = {
   Critical: C.critical, High: C.high, Medium: C.medium, Low: C.low,
 };
 export const TEAM_COLOR: Record<TeamStatus, string> = {
-  Available: C.available, Assigned: C.copper, "En Route": C.enroute, "On Scene": C.onscene, Unavailable: C.muted,
+  Available: C.available, Assigned: C.busy, "En Route": C.enroute, "On Scene": C.onscene, Unavailable: C.muted,
 };

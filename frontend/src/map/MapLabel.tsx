@@ -26,7 +26,7 @@ export function MapLabel({ y, text, count = 0, color, className, front = false }
     el.textContent = text;
     if (count > 0) {
       const badge = document.createElement("span");
-      badge.className = "num ml-1.5 text-chestnut";
+      badge.className = "num ml-1.5 text-coral";
       badge.textContent = `●${count}`;
       el.appendChild(badge);
     }

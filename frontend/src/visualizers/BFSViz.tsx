@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { GraphCanvas } from "../components/GraphCanvas";
@@ -7,7 +8,7 @@ import { useSim } from "../state/SimulationContext";
 import type { BFSResult } from "../types/api";
 import { Callout, LAB_GRAPH_HEIGHT, LabSection, PlayerControls, StepLog, useLiveAdopt, useTracePlayer } from "./common";
 
-const LEVEL_COLORS = ["#292B28", "#356A48", "#3E7D7D", "#B56928", "#9B4A25", "#77766F", "#C6AF21"];
+const LEVEL_COLORS = [P.glow, P.green, P.sky, P.gold, P.amber, P.coral, P.muted];
 
 function frameAt(r: BFSResult, k: number) {
   const queue: number[] = [];
@@ -71,27 +72,27 @@ export default function BFSViz() {
         <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} showWeights={false}
           nodeStyle={(id) => {
             const lvl = f.discovered.get(id);
-            if (lvl === undefined) return done ? { dim: true } : { fill: "#D8D0C2" };
-            return { fill: LEVEL_COLORS[Math.min(lvl, LEVEL_COLORS.length - 1)], label: `L${lvl}`, ring: id === f.current ? "#C6AF21" : undefined, pulse: id === f.current };
+            if (lvl === undefined) return done ? { dim: true } : { fill: P.slate };
+            return { fill: LEVEL_COLORS[Math.min(lvl, LEVEL_COLORS.length - 1)], label: `L${lvl}`, ring: id === f.current ? P.gold : undefined, pulse: id === f.current };
           }}
           edgeStyle={(r) => {
             const e = f.edge;
             if (e && ((r.from === e.from && r.to === e.to) || (r.from === e.to && r.to === e.from)))
-              return { color: e.kind === "skip_blocked" ? "#9B4A25" : e.kind === "tree" ? "#C6AF21" : "#77766F", width: 8 };
-            if (result.parents[r.to] === r.from && f.discovered.has(r.to)) return { color: "#3E7D7D", width: 5 };
-            if (result.parents[r.from] === r.to && f.discovered.has(r.from)) return { color: "#3E7D7D", width: 5 };
+              return { color: e.kind === "skip_blocked" ? P.coral : e.kind === "tree" ? P.gold : P.muted, width: 8 };
+            if (result.parents[r.to] === r.from && f.discovered.has(r.to)) return { color: P.glowDim, width: 5 };
+            if (result.parents[r.from] === r.to && f.discovered.has(r.from)) return { color: P.glowDim, width: 5 };
             return undefined;
           }} />
       ) : <div className="py-20 text-center text-sm text-muted">Running…</div>}
       side={<>
         <div className="panel p-4">
           <div className="mb-2 flex items-center justify-between"><span className="eyebrow">Queue</span><span className="num text-xs text-muted">size {f?.queue.length ?? 0}</span></div>
-          <div className="flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-lg bg-paper p-2">
+          <div className="flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-lg bg-well p-2">
             <span className="eyebrow text-xs">Front</span>
             <AnimatePresence initial={false}>
               {f?.queue.map((v) => (
                 <motion.span key={v} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -12 }}
-                  className="rounded-md border border-line bg-white px-2 py-1 text-xs">{name(v)}</motion.span>
+                  className="rounded-md border border-line bg-glass px-2 py-1 text-xs">{name(v)}</motion.span>
               ))}
             </AnimatePresence>
             <span className="eyebrow ml-auto text-xs">Rear</span>
@@ -100,7 +101,7 @@ export default function BFSViz() {
         <div className="panel p-4">
           <div className="eyebrow mb-2">Visiting order</div>
           <div className="flex flex-wrap gap-1.5">
-            {f?.order.map((v, i) => <span key={v} className="rounded-md bg-charcoal/5 px-2 py-0.5 text-xs"><span className="num text-muted">{i + 1}.</span> {name(v)}</span>)}
+            {f?.order.map((v, i) => <span key={v} className="rounded-md bg-ink/5 px-2 py-0.5 text-xs"><span className="num text-muted">{i + 1}.</span> {name(v)}</span>)}
           </div>
         </div>
         {done && result && (

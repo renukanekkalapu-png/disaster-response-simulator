@@ -44,12 +44,12 @@ export function groundAt(x: number, z: number) {
 }
 
 const RAMP: [number, THREE.Color][] = [
-  [-0.6, new THREE.Color("#6d8f88")],
-  [0.15, new THREE.Color("#a7b48f")],
-  [0.7, new THREE.Color("#8f9d70")],
-  [1.25, new THREE.Color("#b49a6f")],
-  [1.9, new THREE.Color("#cdb58f")],
-  [2.6, new THREE.Color("#efe7d8")],
+  [-0.6, new THREE.Color("#1C4152")],
+  [0.15, new THREE.Color("#28505E")],
+  [0.7, new THREE.Color("#325D69")],
+  [1.25, new THREE.Color("#46727C")],
+  [1.9, new THREE.Color("#628C95")],
+  [2.6, new THREE.Color("#9DB9C0")],
 ];
 
 function rampColor(h: number, out: THREE.Color) {
@@ -69,7 +69,7 @@ export function buildTerrainGeometry(segX = 180, segZ = 132) {
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const contour = new THREE.Color("#5b5a4c");
+  const contour = new THREE.Color("#86AAB4");
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const raw = rawHeight(x, z);

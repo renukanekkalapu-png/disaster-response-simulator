@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 // Disaster Replay - live monitoring and historical replay of the C simulation.
 //
 // LIVE mode renders the current /api/state (kept fresh by the SSE live events)
@@ -227,7 +228,7 @@ export default function Replay() {
           <Legend />
           {mode === "replay" && (
             <div className="pointer-events-none absolute right-4 top-4 rounded-md px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em]"
-              style={{ background: "rgba(181,105,40,0.16)", color: "#E2A36A", border: "1px solid rgba(181,105,40,0.4)" }}>
+              style={{ background: "rgba(127,224,208,0.12)", color: C.accent, border: "1px solid rgba(127,224,208,0.4)" }}>
               Historical replay · read-only
             </div>
           )}
@@ -263,7 +264,7 @@ function Header({ mode, view, frame, onLive, framesCount }: {
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-5 py-3" style={{ borderColor: C.line }}>
       <div>
         <div className="text-xs uppercase tracking-[0.16em]" style={{ color: C.muted }}>Kestrel Valley · Disaster Replay</div>
-        <h1 className="font-serif text-xl leading-tight" style={{ color: C.text }}>Live emergency simulation</h1>
+        <h1 className="font-medium text-xl leading-tight" style={{ color: C.text }}>Live emergency simulation</h1>
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         {mode === "live" ? (
@@ -276,7 +277,7 @@ function Header({ mode, view, frame, onLive, framesCount }: {
           </span>
         ) : (
           <button onClick={onLive} className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition hover:brightness-125"
-            style={{ background: "rgba(78,154,104,0.14)", color: C.available, border: "1px solid rgba(78,154,104,0.35)" }}>
+            style={{ background: "rgba(124,203,138,0.14)", color: C.available, border: "1px solid rgba(124,203,138,0.35)" }}>
             <Radio size={13} /> Back to live
           </button>
         )}
@@ -303,18 +304,18 @@ const S = 10;
 
 function NodeShape({ loc, selected }: { loc: Location; selected: boolean }) {
   const x = loc.x * S, y = loc.y * S;
-  const stroke = selected ? C.text : "#8A887F";
-  const fill = "#2C2D2A";
+  const stroke = selected ? C.text : C.muted;
+  const fill = P.raised;
   if (loc.kind === "rescue_centre")
     return <rect x={x - 8} y={y - 8} width={16} height={16} rx={3} fill={fill} stroke={selected ? C.text : C.available} strokeWidth={1.6} />;
   if (loc.kind === "hospital")
     return (
       <g>
-        <circle cx={x} cy={y} r={9} fill={fill} stroke={selected ? C.text : C.chestnut} strokeWidth={1.6} />
-        <path d={`M${x - 4} ${y}h8M${x} ${y - 4}v8`} stroke="#D08A6A" strokeWidth={1.8} strokeLinecap="round" />
+        <circle cx={x} cy={y} r={9} fill={fill} stroke={selected ? C.text : C.critical} strokeWidth={1.6} />
+        <path d={`M${x - 4} ${y}h8M${x} ${y - 4}v8`} stroke={C.critical} strokeWidth={1.8} strokeLinecap="round" />
       </g>
     );
-  if (loc.kind === "junction") return <circle cx={x} cy={y} r={4.5} fill="#55544E" stroke={stroke} strokeWidth={1.2} />;
+  if (loc.kind === "junction") return <circle cx={x} cy={y} r={4.5} fill={C.road} stroke={stroke} strokeWidth={1.2} />;
   return <circle cx={x} cy={y} r={7} fill={fill} stroke={stroke} strokeWidth={1.4} />;
 }
 
@@ -362,7 +363,7 @@ function ReplayMap({ view, locations, roads, selection, onSelect }: {
       className="h-full w-full select-none" role="img" aria-label="Disaster map">
       <defs>
         <pattern id="rp-grid" width="50" height="50" patternUnits="userSpaceOnUse">
-          <path d="M50 0H0V50" fill="none" stroke="#252623" strokeWidth="1" />
+          <path d="M50 0H0V50" fill="none" stroke={P.well} strokeWidth="1" />
         </pattern>
       </defs>
       <rect x={box.x0 - 400} y={box.y0 - 400} width={box.w + 800} height={box.h + 800} fill="url(#rp-grid)" />
@@ -378,7 +379,7 @@ function ReplayMap({ view, locations, roads, selection, onSelect }: {
             <line x1={a.x * S} y1={a.y * S} x2={b.x * S} y2={b.y * S} stroke={blocked ? C.blocked : C.road}
               strokeWidth={blocked ? 2 : 1.4} strokeDasharray={blocked ? "7 6" : undefined} strokeLinecap="round"
               opacity={blocked ? 0.95 : 0.85} />
-            <text x={mx} y={blocked ? my - 8 : my + 5} textAnchor="middle" fontSize={15} fill={blocked ? "#E8705B" : "#B5B2A8"}
+            <text x={mx} y={blocked ? my - 8 : my + 5} textAnchor="middle" fontSize={15} fill={blocked ? C.blocked : C.muted}
               className="font-mono" stroke={C.bg} strokeWidth={5} strokeLinejoin="round" style={{ paintOrder: "stroke" }}>{blocked ? `${r.code} blocked` : `${r.distance} km`}</text>
           </g>
         );
@@ -392,7 +393,7 @@ function ReplayMap({ view, locations, roads, selection, onSelect }: {
         <g key={l.id} className="cursor-pointer" onClick={() => onSelect({ kind: "location", id: l.id })}>
           <circle cx={l.x * S} cy={l.y * S} r={18} fill="transparent" />
           <NodeShape loc={l} selected={selection?.kind === "location" && selection.id === l.id} />
-          <text x={l.x * S} y={l.y * S - 17} textAnchor="middle" fontSize={17} fontWeight={500} fill="#F5F1E9" style={{ paintOrder: "stroke" }}
+          <text x={l.x * S} y={l.y * S - 17} textAnchor="middle" fontSize={17} fontWeight={500} fill={C.text} style={{ paintOrder: "stroke" }}
             stroke={C.bg} strokeWidth={4} strokeLinejoin="round">{l.name}</text>
         </g>
       ))}
@@ -461,7 +462,7 @@ function RouteLine({ op, locs, roadMap, view }: {
     const r = roadMap.get(roadKey(v, op.path[i + 1]));
     return r ? view.blocked.has(r.code) : false;
   });
-  const color = op.arrived ? C.onscene : blockedOnRoute || op.routeBlocked ? C.copper : C.enroute;
+  const color = op.arrived ? C.onscene : blockedOnRoute || op.routeBlocked ? C.busy : C.enroute;
   return (
     <g pointerEvents="none">
       <path d={d} fill="none" stroke={color} strokeWidth={6} opacity={0.12} strokeLinecap="round" strokeLinejoin="round" />
@@ -481,7 +482,7 @@ function Legend() {
   const dot = (c: string) => <span className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />;
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 hidden gap-x-3 whitespace-nowrap rounded-md px-3 py-2 text-xs md:flex"
-      style={{ background: "rgba(27,28,26,0.86)", color: C.muted, border: `1px solid ${C.line}` }}>
+      style={{ background: "rgba(17,26,34,0.9)", color: C.muted, border: `1px solid ${C.line}` }}>
       {item(diamond(C.critical), "Critical")}
       {item(diamond(C.high), "High")}
       {item(diamond(C.medium), "Medium")}
@@ -555,13 +556,13 @@ function Inspector({ view, selection, locations, roads, onClose }: {
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.18 }}
       className="absolute left-3 top-3 z-10 w-[300px] max-w-[calc(100%-24px)] rounded-lg p-4 text-[13px] shadow-2xl"
-      style={{ background: "rgba(35,36,33,0.97)", border: `1px solid ${C.line}` }}>
+      style={{ background: "rgba(23,33,43,0.97)", border: `1px solid ${C.line}` }}>
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
           <div className="text-xs uppercase tracking-[0.14em]" style={{ color: C.muted }}>{selection.kind}</div>
-          <div className="font-serif text-lg leading-tight">{title}</div>
+          <div className="font-medium text-lg leading-tight">{title}</div>
         </div>
-        <button onClick={onClose} aria-label="Close" className="rounded p-1 transition hover:bg-white/5" style={{ color: C.muted }}><X size={15} /></button>
+        <button onClick={onClose} aria-label="Close" className="rounded p-1 transition hover:bg-glass/5" style={{ color: C.muted }}><X size={15} /></button>
       </div>
       <dl className="space-y-2">
         {rows.map(([k, v]) => (
@@ -608,7 +609,7 @@ function StatsPanel({ view }: { view: View }) {
         {stats.map(([label, value, color]) => (
           <div key={label}>
             <motion.div key={value} initial={{ opacity: 0.4, y: -3 }} animate={{ opacity: 1, y: 0 }}
-              className="font-mono text-[26px] leading-none tabular-nums" style={{ color: value ? color : "#6E6D66" }}>
+              className="font-mono text-[26px] leading-none tabular-nums" style={{ color: value ? color : C.low }}>
               {value}
             </motion.div>
             <div className="mt-1.5 text-xs" style={{ color: C.muted }}>{label}</div>
@@ -624,7 +625,7 @@ function PriorityPanel({ view, locations, onSelect }: { view: View; locations: L
   const name = (id: number) => locations.find((l) => l.id === id)?.name ?? "";
   return (
     <Section title="Priority queue" icon={<CircleDot size={13} />} aside={<span>min heap · {view.order.length}</span>}>
-      {view.order.length === 0 && <p className="text-[13px]" style={{ color: "#6E6D66" }}>No assessed emergencies waiting.</p>}
+      {view.order.length === 0 && <p className="text-[13px]" style={{ color: C.low }}>No assessed emergencies waiting.</p>}
       <ol className="space-y-1">
         {view.order.map((n, i) => {
           const e = byNum.get(n);
@@ -632,8 +633,8 @@ function PriorityPanel({ view, locations, onSelect }: { view: View; locations: L
           const top = i === 0;
           return (
             <motion.li layout key={n} onClick={() => onSelect(n)}
-              className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-[13px] transition hover:bg-white/[0.04]"
-              style={top ? { background: "rgba(210,80,58,0.10)", boxShadow: `inset 2px 0 0 ${SEVERITY_COLOR[e.severity]}` } : undefined}>
+              className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-[13px] transition hover:bg-glass/[0.04]"
+              style={top ? { background: "rgba(240,138,108,0.10)", boxShadow: `inset 2px 0 0 ${SEVERITY_COLOR[e.severity]}` } : undefined}>
               <span className="w-4 font-mono text-xs" style={{ color: C.muted }}>{i + 1}</span>
               <span className="h-2 w-2 rotate-45" style={{ background: SEVERITY_COLOR[e.severity] }} />
               <span className="font-mono">{e.id}</span>
@@ -684,7 +685,7 @@ function UnitsPanel({ view, locations, onSelect }: { view: View; locations: Loca
           const where = op ? `${status === "On Scene" ? "at" : "→"} ${name(op.path[op.path.length - 1])}` : name(t.loc);
           return (
             <li key={t.id} onClick={() => onSelect(t.id)}
-              className="grid cursor-pointer grid-cols-[1fr_auto] items-center gap-x-3 rounded-md px-2.5 py-1.5 transition hover:bg-white/[0.04]">
+              className="grid cursor-pointer grid-cols-[1fr_auto] items-center gap-x-3 rounded-md px-2.5 py-1.5 transition hover:bg-glass/[0.04]">
               <div className="min-w-0">
                 <div className="truncate text-[13px]">{t.name}</div>
                 <div className="truncate text-xs" style={{ color: C.muted }}>
@@ -711,7 +712,7 @@ const TYPE_COLOR = (t: string) =>
         : t === "RESCUE_COMPLETED" ? C.available
           : t === "TEAM_ARRIVED" ? C.onscene
             : t.startsWith("TEAM") || t === "ROUTE_RECALCULATED" ? C.enroute
-              : t === "EMERGENCY_ASSESSED" ? C.medium : "#8A887F";
+              : t === "EMERGENCY_ASSESSED" ? C.medium : C.muted;
 
 function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, onSpeed, onToggle, onRestart, onSeek, onLive }: {
   frames: ReplayFrame[]; loaded: boolean; error: string | null; mode: Mode; cursor: number; idx: number; playing: boolean;
@@ -736,15 +737,15 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
   const label = mode === "live" ? "Play replay" : playing ? "Pause" : idx > 0 && idx < n - 1 ? "Resume" : "Play";
 
   return (
-    <div className="border-t" style={{ borderColor: C.line, background: "#1F201D" }}>
+    <div className="border-t" style={{ borderColor: C.line, background: P.well }}>
       <div className="flex flex-wrap items-center gap-3 px-5 pt-3">
         <button onClick={onToggle} disabled={!n}
           className="flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition hover:brightness-110 disabled:opacity-40"
-          style={{ background: C.copper, color: "#fff" }} aria-label={label}>
+          style={{ background: C.accent, color: P.night }} aria-label={label}>
           {mode === "replay" && playing ? <Pause size={14} /> : <Play size={14} />}{label}
         </button>
         <button onClick={onRestart} disabled={!n} aria-label="Restart replay"
-          className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition hover:bg-white/5 disabled:opacity-40"
+          className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition hover:bg-glass/5 disabled:opacity-40"
           style={{ border: `1px solid ${C.line}`, color: C.text }}>
           <RotateCcw size={13} /> Restart
         </button>
@@ -752,7 +753,7 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
           {SPEEDS.map((s) => (
             <button key={s} onClick={() => onSpeed(s)} aria-pressed={speed === s}
               className="h-full rounded px-2.5 font-mono text-xs transition"
-              style={speed === s ? { background: "rgba(245,241,233,0.12)", color: C.text } : { color: C.muted }}>
+              style={speed === s ? { background: "rgba(234,241,245,0.12)", color: C.text } : { color: C.muted }}>
               {s}x
             </button>
           ))}
@@ -762,7 +763,7 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
             {/* event marks on the scrubber */}
             <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded" style={{ background: C.line }} />
             <div className="pointer-events-none absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded"
-              style={{ width: `${pos * 100}%`, background: mode === "live" ? C.available : C.copper }} />
+              style={{ width: `${pos * 100}%`, background: mode === "live" ? C.available : C.accent }} />
             {n > 1 && events.map(({ f, i }) => (
               <span key={f.seq} className="pointer-events-none absolute top-1/2 h-2.5 w-[2px] -translate-y-1/2"
                 style={{ left: `${(i / (n - 1)) * 100}%`, background: TYPE_COLOR(f.type), opacity: 0.85 }} />
@@ -795,15 +796,15 @@ function Timeline({ frames, loaded, error, mode, cursor, idx, playing, speed, on
             <button key={f.seq} data-ev={k} onClick={() => onSeek(i)}
               className="group w-[248px] shrink-0 rounded-md px-3 py-2 text-left transition"
               style={{
-                background: active ? "rgba(245,241,233,0.07)" : "transparent",
-                border: `1px solid ${active ? "#55544E" : C.line}`,
+                background: active ? "rgba(234,241,245,0.07)" : "transparent",
+                border: `1px solid ${active ? C.road : C.line}`,
                 opacity: mode === "replay" && i > idx ? 0.5 : 1,
               }}>
               <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-xs" style={{ color: C.muted }}>
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLOR(f.type) }} />
                 T+{f.tick} · {clock(f.time)}
                 <span className="ml-auto rounded px-1 text-xs uppercase tracking-wider"
-                  style={{ color: f.source === "TERMINAL" ? "#E2A36A" : f.source === "FRONTEND" ? "#8FBFBF" : C.muted, border: `1px solid ${C.line}` }}>
+                  style={{ color: f.source === "TERMINAL" ? C.medium : f.source === "FRONTEND" ? C.enroute : C.muted, border: `1px solid ${C.line}` }}>
                   {f.source === "SIMULATION" ? "sim" : f.source.toLowerCase()}
                 </span>
               </div>

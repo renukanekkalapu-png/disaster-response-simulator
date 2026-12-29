@@ -27,7 +27,7 @@ export function SyncIndicator() {
   const { connected, sync } = useSim();
   const now = useNow();
   const live = connected && sync.status === "live";
-  const tone = live ? "border-green/25 bg-green/[0.06] text-green" : "border-ochre/30 bg-ochre/[0.08] text-[#8a7a12]";
+  const tone = live ? "border-green/25 bg-green/[0.06] text-green" : "border-gold/30 bg-gold/[0.08] text-gold";
   const last = sync.lastEvent;
   const title = live
     ? `Backend connected · live sync active (Server-Sent Events)${last ? ` · last event #${last.seq} ${last.type} from ${SOURCE_LABEL[last.source] ?? last.source}` : ""}`
@@ -36,11 +36,11 @@ export function SyncIndicator() {
     <span title={title} className={`hidden items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium lg:inline-flex ${tone}`}>
       <span className="relative flex h-2 w-2">
         {live && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green opacity-50" />}
-        <span className={`relative inline-flex h-2 w-2 rounded-full ${live ? "bg-green" : "bg-ochre"}`} />
+        <span className={`relative inline-flex h-2 w-2 rounded-full ${live ? "bg-green" : "bg-gold"}`} />
       </span>
       {live ? "Live sync" : connected ? "Sync reconnecting" : "Backend disconnected"}
       {live && last && sync.lastEventAt && (
-        <span className="font-normal text-charcoal/70">
+        <span className="font-normal text-ink/70">
           · {SOURCE_LABEL[last.source] ?? last.source} {ago(sync.lastEventAt, now)}
         </span>
       )}
@@ -68,7 +68,7 @@ export function ActivityFeed({ limit = 7 }: { limit?: number }) {
       <div className="mb-3 flex items-center justify-between">
         <div>
           <div className="eyebrow">Live activity</div>
-          <h3 className="font-serif text-lg leading-tight">Terminal & frontend operations</h3>
+          <h3 className="font-medium text-lg leading-tight">Terminal & frontend operations</h3>
         </div>
         <span className={`inline-flex items-center gap-1.5 text-xs ${sync.status === "live" ? "text-green" : "text-muted"}`}>
           <Radio size={13} /> {sync.status === "live" ? "streaming" : "reconnecting"}
@@ -83,10 +83,10 @@ export function ActivityFeed({ limit = 7 }: { limit?: number }) {
           {items.map((e) => (
             <li key={e.seq} className="flex items-start gap-3 py-2 text-[13px] leading-snug">
               <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
-                e.source === "TERMINAL" ? "bg-ochre/15 text-[#7a6b0e]" : e.source === "FRONTEND" ? "bg-teal/12 text-teal" : "bg-charcoal/5 text-muted"}`}>
+                e.source === "TERMINAL" ? "bg-gold/15 text-gold" : e.source === "FRONTEND" ? "bg-sky/12 text-sky" : "bg-ink/5 text-muted"}`}>
                 <SourceIcon source={e.source} /> {SOURCE_LABEL[e.source] ?? e.source}
               </span>
-              <span className={`flex-1 ${e.ok ? "" : "text-chestnut"}`}>{line(e)}</span>
+              <span className={`flex-1 ${e.ok ? "" : "text-coral"}`}>{line(e)}</span>
               <span className="num shrink-0 text-xs text-muted">{ago(e.timestamp, now)}</span>
             </li>
           ))}

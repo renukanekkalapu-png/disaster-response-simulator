@@ -64,15 +64,15 @@ export default function QueueViz() {
                 <motion.div key={e.id} layout initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }}
                   transition={{ type: "spring", stiffness: 300, damping: 28 }} className="flex items-center">
                   <div className="relative">
-                    {i === 0 && <div className="num absolute -top-6 left-0 text-xs font-semibold tracking-wider text-teal">FRONT</div>}
-                    {i === items.length - 1 && <div className="num absolute -top-6 right-0 text-xs font-semibold tracking-wider text-copper">REAR</div>}
-                    <div className={`flex w-[150px] overflow-hidden rounded-lg border-2 bg-white ${highlight === e.id ? "border-ochre" : "border-line"}`}>
+                    {i === 0 && <div className="num absolute -top-6 left-0 text-xs font-semibold tracking-wider text-sky">FRONT</div>}
+                    {i === items.length - 1 && <div className="num absolute -top-6 right-0 text-xs font-semibold tracking-wider text-amber">REAR</div>}
+                    <div className={`flex w-[150px] overflow-hidden rounded-lg border-2 bg-glass ${highlight === e.id ? "border-gold" : "border-line"}`}>
                       <div className="flex-1 px-2 py-2">
                         <div className="num text-[13px] font-semibold">{e.id}</div>
                         <div className="truncate text-xs text-muted">{e.location}</div>
                         <div className="mt-1"><SeverityBadge severity={e.severity} /></div>
                       </div>
-                      <div className="num flex w-7 items-center justify-center border-l border-line bg-paper text-xs text-muted [writing-mode:vertical-rl]">next</div>
+                      <div className="num flex w-7 items-center justify-center border-l border-line bg-well text-xs text-muted [writing-mode:vertical-rl]">next</div>
                     </div>
                   </div>
                   <ArrowRight size={18} className="mx-1.5 text-muted" />

@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { useEffect, useMemo, useState } from "react";
 import { GraphCanvas } from "../components/GraphCanvas";
 import { Button } from "../components/ui";
@@ -38,13 +39,13 @@ export default function GraphViz() {
           selectedNode={vertex}
           onNodeClick={setVertex}
           onEdgeClick={toggle}
-          nodeStyle={(id) => id === vertex ? { ring: "#292B28" } : cur?.to === id ? { ring: "#C6AF21", pulse: true } : visited.has(id) ? { ring: "#3E7D7D" } : row && !row.edges.some((e) => e.to === id) ? { dim: true } : undefined}
+          nodeStyle={(id) => id === vertex ? { ring: P.ink } : cur?.to === id ? { ring: P.gold, pulse: true } : visited.has(id) ? { ring: P.glowDim } : row && !row.edges.some((e) => e.to === id) ? { dim: true } : undefined}
           edgeStyle={(r) => {
             const touches = (r.from === vertex || r.to === vertex);
             if (!touches) return { opacity: 0.45 };
             const other = r.from === vertex ? r.to : r.from;
-            if (cur && cur.to === other) return { color: "#C6AF21", width: 8 };
-            if (visited.has(other) && r.status !== "Blocked") return { color: "#3E7D7D", width: 6 };
+            if (cur && cur.to === other) return { color: P.gold, width: 8 };
+            if (visited.has(other) && r.status !== "Blocked") return { color: P.glowDim, width: 6 };
             return undefined;
           }} />
       }
@@ -65,10 +66,10 @@ export default function GraphViz() {
           <div className="max-h-[340px] space-y-1 overflow-y-auto">
             {graph.adjacency.map((a) => (
               <button key={a.vertex} onClick={() => setVertex(a.vertex)}
-                className={`flex w-full flex-wrap items-center gap-1 rounded-md px-2 py-1 text-left text-xs ${a.vertex === vertex ? "bg-copper/10" : "hover:bg-paper"}`}>
+                className={`flex w-full flex-wrap items-center gap-1 rounded-md px-2 py-1 text-left text-xs ${a.vertex === vertex ? "bg-glow/10" : "hover:bg-well"}`}>
                 <span className="num w-7 font-semibold">[{a.vertex}]</span>
                 {a.edges.map((e, i) => (
-                  <span key={i} className={`num rounded border px-1 ${e.blocked ? "border-chestnut/40 text-chestnut line-through" : "border-line"} ${a.vertex === vertex && cur?.to === e.to ? "border-ochre bg-ochre/20" : ""}`}>
+                  <span key={i} className={`num rounded border px-1 ${e.blocked ? "border-coral/40 text-coral line-through" : "border-line"} ${a.vertex === vertex && cur?.to === e.to ? "border-gold bg-gold/20" : ""}`}>
                     {e.to}:{e.weight}
                   </span>
                 ))}

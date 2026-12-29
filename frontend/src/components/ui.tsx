@@ -1,24 +1,28 @@
+import { P } from "../styles/palette";
 import { motion } from "motion/react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { EmergencyStatus, Severity } from "../types/api";
 
 export const SEVERITY_COLOR: Record<Severity, string> = {
-  Critical: "#9B4A25",
-  High: "#B56928",
-  Medium: "#C6AF21",
-  Low: "#3E7D7D",
+  Critical: P.coral,
+  High: P.amber,
+  Medium: P.gold,
+  Low: P.sky,
 };
 
 export const STATUS_ORDER: EmergencyStatus[] = ["Reported", "Queued", "Prioritised", "Assigned", "In Progress", "Completed"];
 
+/** Marker colour per kind of place, shared by the 2D graph, 3D map and lists. */
+export const KIND_COLOR: Record<string, string> = { rescue_centre: P.green, hospital: P.ink, junction: P.muted, town: P.slate };
+
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-chestnut text-white hover:bg-chestnut-dark shadow-[0_1px_0_rgba(0,0,0,0.08)]",
-  secondary: "bg-white text-charcoal border border-line hover:border-charcoal/30 hover:bg-paper",
-  ghost: "text-charcoal hover:bg-charcoal/5",
-  danger: "bg-white text-chestnut border border-chestnut/30 hover:bg-chestnut/5",
-  success: "bg-green text-white hover:bg-green/90",
+  primary: "bg-glow text-night hover:bg-glow/85",
+  secondary: "bg-glass text-ink border border-line hover:border-ink/30 hover:bg-well",
+  ghost: "text-ink hover:bg-ink/5",
+  danger: "bg-glass text-coral border border-coral/30 hover:bg-coral/5",
+  success: "bg-green text-night hover:bg-green/90",
 };
 
 export function Button({
@@ -59,7 +63,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   const c = SEVERITY_COLOR[severity];
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
-      style={{ color: severity === "Medium" ? "#7d6e12" : c, background: `${c}14`, boxShadow: `inset 0 0 0 1px ${c}33` }}>
+      style={{ color: c, background: `${c}14`, boxShadow: `inset 0 0 0 1px ${c}33` }}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />
       {severity}
     </span>
@@ -67,11 +71,11 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 }
 
 const STATUS_STYLE: Record<EmergencyStatus, string> = {
-  Reported: "text-muted bg-charcoal/5",
-  Queued: "text-teal bg-teal/10",
-  Prioritised: "text-copper bg-copper/10",
-  Assigned: "text-chestnut bg-chestnut/10",
-  "In Progress": "text-chestnut bg-chestnut/10",
+  Reported: "text-muted bg-ink/5",
+  Queued: "text-sky bg-sky/10",
+  Prioritised: "text-amber bg-amber/10",
+  Assigned: "text-glow bg-glow/10",
+  "In Progress": "text-glow bg-glow/10",
   Completed: "text-green bg-green/10",
 };
 
@@ -83,7 +87,7 @@ export function StatusBadge({ status, onScene = false }: { status: EmergencyStat
       animate={{ opacity: 1, y: 0 }}
       className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[status]}`}
     >
-      {status === "In Progress" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-chestnut" />}
+      {status === "In Progress" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-glow" />}
       {onScene ? "On scene" : status}
     </motion.span>
   );
@@ -91,8 +95,8 @@ export function StatusBadge({ status, onScene = false }: { status: EmergencyStat
 
 export function AvailabilityBadge({ value }: { value: "Available" | "Assigned" }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${value === "Available" ? "bg-green/10 text-green" : "bg-copper/10 text-copper"}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${value === "Available" ? "bg-green" : "bg-copper"}`} />
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${value === "Available" ? "bg-green/10 text-green" : "bg-amber/10 text-amber"}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${value === "Available" ? "bg-green" : "bg-amber"}`} />
       {value}
     </span>
   );
@@ -101,7 +105,7 @@ export function AvailabilityBadge({ value }: { value: "Available" | "Assigned" }
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-medium text-charcoal">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-medium text-ink">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
@@ -111,7 +115,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="rounded-lg border border-dashed border-line px-4 py-8 text-center">
-      <div className="font-serif text-base">{title}</div>
+      <div className="font-medium text-base">{title}</div>
       {children && <div className="mt-1 text-sm text-muted">{children}</div>}
     </div>
   );
@@ -124,7 +128,7 @@ export function PageHeader({ eyebrow, title, description, actions }: {
     <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-4xl">
         <div className="eyebrow mb-1">{eyebrow}</div>
-        <h1 className="text-[28px] font-normal leading-tight">{title}</h1>
+        <h1 className="text-[26px] leading-tight">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -133,7 +137,7 @@ export function PageHeader({ eyebrow, title, description, actions }: {
 }
 
 export function LocationKindDot({ kind }: { kind: string }) {
-  const color = kind === "rescue_centre" ? "#356A48" : kind === "hospital" ? "#9B4A25" : kind === "junction" ? "#77766F" : "#3E7D7D";
+  const color = KIND_COLOR[kind] ?? P.slate;
   return <span className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />;
 }
 

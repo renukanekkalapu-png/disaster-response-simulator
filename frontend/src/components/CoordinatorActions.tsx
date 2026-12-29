@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { ArrowRight, ListOrdered, Send } from "lucide-react";
 import { useSim } from "../state/SimulationContext";
 import type { SimState } from "../types/api";
@@ -13,8 +14,8 @@ export function CoordinatorActions({ layout = "row" }: { layout?: "row" | "stack
   const f = em(front), t = em(top);
   return (
     <div className={layout === "row" ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-paper p-3">
-        <ListOrdered size={18} className="shrink-0 text-teal" />
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-well p-3">
+        <ListOrdered size={18} className="shrink-0 text-sky" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-medium">Assess queue front</div>
           <div className="truncate text-xs text-muted">
@@ -23,8 +24,8 @@ export function CoordinatorActions({ layout = "row" }: { layout?: "row" | "stack
         </div>
         <Button size="sm" disabled={!f || busy || !connected} onClick={() => f && actions.assess(f.id)} icon={<ArrowRight size={14} />}>Assess</Button>
       </div>
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-paper p-3">
-        <Send size={18} className="shrink-0 text-chestnut" />
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-well p-3">
+        <Send size={18} className="shrink-0 text-glow" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-medium">Dispatch highest priority</div>
           <div className="truncate text-xs text-muted">
@@ -58,13 +59,13 @@ export function buildMarkers(state: SimState | null, opts: { teams?: boolean; em
     for (const t of state.teams) {
       const op = assigned.get(t.id);
       if (op) {
-        out.push({ key: `t-${t.id}`, x: op.position.x, y: op.position.y, dx: op.arrived ? -22 : 0, dy: op.arrived ? -10 : 0, color: "#B56928", label: t.name.replace(" Unit", "") });
+        out.push({ key: `t-${t.id}`, x: op.position.x, y: op.position.y, dx: op.arrived ? -22 : 0, dy: op.arrived ? -10 : 0, color: P.amber, label: t.name.replace(" Unit", "") });
       } else {
         const l = loc.get(t.location_id);
         if (!l) continue;
         const n = counts.get(l.id) ?? 0;
         counts.set(l.id, n + 1);
-        out.push({ key: `t-${t.id}`, x: l.x, y: l.y, dx: -20 - n * 14, dy: -10, color: "#356A48" });
+        out.push({ key: `t-${t.id}`, x: l.x, y: l.y, dx: -20 - n * 14, dy: -10, color: P.green });
       }
     }
   }

@@ -38,7 +38,7 @@ export default function Teams() {
                 const locked = !!t.assignment;
                 return (
                   <motion.tr key={t.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
-                    className="border-b border-line last:border-0 hover:bg-paper">
+                    className="border-b border-line last:border-0 hover:bg-well">
                     <td className="px-5 py-3 font-medium">{t.name}</td>
                     <td className="px-3 py-2">
                       <select className="input h-8 max-w-[220px] py-0 text-[13px]" value={t.location_id} disabled={locked || busy}
@@ -54,7 +54,7 @@ export default function Teams() {
                         </button>
                       )}
                     </td>
-                    <td className="num px-5 py-3 text-right">{t.assignment ? <span className="font-semibold text-chestnut">{t.assignment}</span> : <span className="text-muted">—</span>}</td>
+                    <td className="num px-5 py-3 text-right">{t.assignment ? <span className="font-semibold text-glow">{t.assignment}</span> : <span className="text-muted">—</span>}</td>
                   </motion.tr>
                 );
               })}
@@ -73,7 +73,7 @@ export default function Teams() {
                 {state?.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </Field>
-            {err && <p className="text-sm text-chestnut">{err}</p>}
+            {err && <p className="text-sm text-coral">{err}</p>}
             <Button type="submit" variant="primary" icon={<Plus size={15} />} disabled={busy} className="w-full">Add team</Button>
           </form>
         </Panel>

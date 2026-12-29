@@ -21,15 +21,15 @@ export default function Lab() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 border-b border-line">
-        <h1 className="pb-2 text-[28px] font-normal leading-tight">DSA Laboratory</h1>
+        <h1 className="pb-2 text-[26px] leading-tight">DSA Laboratory</h1>
         <div role="tablist" className="flex flex-wrap items-center gap-x-1">
         {TABS.map((t, i) => (
           <span key={t.id} className="flex items-center">
             {i === 5 && <span className="mx-3 h-5 w-px bg-line" aria-hidden />}
             <button role="tab" aria-selected={t.id === active.id} onClick={() => setParams({ tab: t.id })}
-              className={`relative px-3 pb-3 pt-1 text-sm transition-colors ${t.id === active.id ? "font-medium text-charcoal" : "text-muted hover:text-charcoal"}`}>
+              className={`relative px-3 pb-3 pt-1 text-sm transition-colors ${t.id === active.id ? "font-medium text-ink" : "text-muted hover:text-ink"}`}>
               {t.label}
-              {t.id === active.id && <motion.span layoutId="lab-tab" className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-chestnut" />}
+              {t.id === active.id && <motion.span layoutId="lab-tab" className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-glow" />}
             </button>
           </span>
         ))}

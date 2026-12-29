@@ -1,3 +1,4 @@
+import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
 import { Box, Layers, Lock, LockOpen, Route, Square } from "lucide-react";
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -63,7 +64,7 @@ export default function MapPage() {
     <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)}
       path={highlight ?? preview?.route} height="calc(100% - 48px)"
       selectedNode={selLoc?.id ?? null}
-      edgeStyle={(r) => (selRoad?.id === r.id ? { color: "#292B28", width: 6 } : undefined)}
+      edgeStyle={(r) => (selRoad?.id === r.id ? { color: P.ink, width: 6 } : undefined)}
       onNodeClick={(id) => setSelection({ type: "location", id })}
       onEdgeClick={(r) => setSelection({ type: "road", id: r.id })} />
   );
@@ -73,20 +74,20 @@ export default function MapPage() {
       <PageHeader eyebrow="Graph · adjacency list in C" title="Disaster map"
         description="Click a road to block or reopen it. BFS and Dijkstra skip blocked roads."
         actions={
-          <div className="inline-flex rounded-lg border border-line bg-white p-1">
+          <div className="inline-flex rounded-lg border border-line bg-glass p-1">
             <button onClick={() => setMode("3d")} disabled={!hasGL}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition ${mode === "3d" ? "bg-charcoal text-white" : "text-muted hover:text-charcoal disabled:opacity-40"}`}>
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition ${mode === "3d" ? "bg-raised text-ink" : "text-muted hover:text-ink disabled:opacity-40"}`}>
               <Box size={14} /> 3D terrain
             </button>
             <button onClick={() => setMode("2d")}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition ${mode === "2d" ? "bg-charcoal text-white" : "text-muted hover:text-charcoal"}`}>
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition ${mode === "2d" ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}>
               <Square size={14} /> 2D plan
             </button>
           </div>
         } />
 
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <div className={`relative h-[calc(100dvh-208px)] min-h-[460px] overflow-hidden rounded-xl border border-line ${mode === "3d" ? "bg-ivory" : "bg-white"}`}>
+        <div className={`relative h-[calc(100dvh-208px)] min-h-[460px] overflow-hidden rounded-xl border border-line ${mode === "3d" ? "bg-night" : "bg-glass"}`}>
           {mode === "3d" ? (
             <MapErrorBoundary fallback={<div className="h-full p-2">{map2d}</div>}>
               <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted">Building terrain…</div>}>
@@ -100,17 +101,17 @@ export default function MapPage() {
           ) : <div className="h-full p-2">{map2d}</div>}
 
           {mode === "3d" && (
-            <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-line bg-white/90 px-3 py-2 text-xs text-muted backdrop-blur">
+            <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-line bg-glass/90 px-3 py-2 text-xs text-muted backdrop-blur">
               Drag to rotate · right-drag to pan · scroll to zoom
             </div>
           )}
-          <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap rounded-lg border border-line bg-white/90 px-3 py-2 text-xs backdrop-blur">
+          <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap rounded-lg border border-line bg-glass/90 px-3 py-2 text-xs backdrop-blur">
             <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-green" /> Rescue centre</div>
-            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full border-2 border-chestnut bg-white" /> Hospital</div>
-            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 bg-teal [clip-path:polygon(25%_0,75%_0,100%_50%,75%_100%,25%_100%,0_50%)]" /> Settlement</div>
-            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rotate-45 bg-green" /> Team · <span className="h-2.5 w-2.5 rotate-45 bg-copper" /> en route</div>
-            <div className="flex items-center gap-2"><span className="w-4 border-t-2 border-dashed border-chestnut" /> Blocked road</div>
-            <div className="flex items-center gap-2"><span className="w-4 border-t-[3px] border-chestnut" /> Active route</div>
+            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full border-[3px] border-coral bg-ink" /> Hospital</div>
+            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 bg-slate [clip-path:polygon(25%_0,75%_0,100%_50%,75%_100%,25%_100%,0_50%)]" /> Settlement</div>
+            <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rotate-45 bg-green" /> Team · <span className="h-2.5 w-2.5 rotate-45 bg-amber" /> en route</div>
+            <div className="flex items-center gap-2"><span className="w-4 border-t-2 border-dashed border-coral" /> Blocked road</div>
+            <div className="flex items-center gap-2"><span className="w-4 border-t-[3px] border-glow" /> Active route</div>
           </div>
         </div>
 
@@ -118,7 +119,7 @@ export default function MapPage() {
           <AnimatePresence>
             {blockedOps.map((o) => (
               <motion.div key={o.emergency_id} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                className="rounded-xl border border-ochre/50 bg-ochre/10 p-3 text-sm">
+                className="rounded-xl border border-gold/50 bg-gold/10 p-3 text-sm">
                 <div className="font-medium">Route blocked for <span className="num">{o.emergency_id}</span></div>
                 <div className="mt-0.5 text-[13px] text-muted">{o.team} stopped near {byId.get(o.last_vertex)?.name}.</div>
                 <Button size="sm" className="mt-2" icon={<Route size={13} />} onClick={() => actions.reroute(o.emergency_id)} disabled={busy}>Recalculate with Dijkstra</Button>
@@ -135,7 +136,7 @@ export default function MapPage() {
                   <div>{a.name} <span className="text-muted">↔</span> {b.name}</div>
                   <div className="flex items-center gap-3">
                     <span className="num text-muted">{selRoad.distance} km</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${blocked ? "bg-chestnut/10 text-chestnut" : "bg-green/10 text-green"}`}>{selRoad.status}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${blocked ? "bg-coral/10 text-coral" : "bg-green/10 text-green"}`}>{selRoad.status}</span>
                   </div>
                   <Button variant={blocked ? "success" : "danger"} icon={blocked ? <LockOpen size={14} /> : <Lock size={14} />} className="w-full"
                     onClick={() => toggleRoad(selRoad.from, selRoad.to, blocked)} disabled={busy}>
@@ -154,10 +155,10 @@ export default function MapPage() {
                       const other = byId.get(r.from === selLoc.id ? r.to : r.from)!;
                       const blocked = r.status === "Blocked";
                       return (
-                        <li key={r.id} className="flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-paper">
-                          <span className={blocked ? "text-chestnut line-through decoration-chestnut/50" : ""}>{other.name} <span className="num text-xs text-muted">{r.distance} km</span></span>
+                        <li key={r.id} className="flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-well">
+                          <span className={blocked ? "text-coral line-through decoration-coral/50" : ""}>{other.name} <span className="num text-xs text-muted">{r.distance} km</span></span>
                           <button onClick={() => toggleRoad(r.from, r.to, blocked)} disabled={busy}
-                            className={`text-xs font-medium ${blocked ? "text-green" : "text-chestnut"} hover:underline`}>{blocked ? "Reopen" : "Block"}</button>
+                            className={`text-xs font-medium ${blocked ? "text-green" : "text-coral"} hover:underline`}>{blocked ? "Reopen" : "Block"}</button>
                         </li>
                       );
                     })}
@@ -179,7 +180,7 @@ export default function MapPage() {
                 return (
                   <li key={e.id}>
                     <button onClick={() => setSelectedEmergency(active ? null : e.id)}
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${active ? "bg-copper/10" : "hover:bg-paper"}`}>
+                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${active ? "bg-glow/10" : "hover:bg-well"}`}>
                       <span className="num w-[68px] shrink-0 font-semibold">{e.id}</span>
                       <span className="min-w-0 flex-1 truncate">{e.location}</span>
                       <SeverityBadge severity={e.severity} />
@@ -189,15 +190,15 @@ export default function MapPage() {
               })}
             </ul>
             {selEm && (
-              <div className="mx-1 mb-1 mt-2 rounded-lg border border-line bg-paper p-3 text-[13px]">
+              <div className="mx-1 mb-1 mt-2 rounded-lg border border-line bg-well p-3 text-[13px]">
                 <div className="mb-1.5 flex items-center justify-between"><span className="num font-semibold">{selEm.id}</span><StatusBadge status={selEm.status} /></div>
                 <p className="text-muted">{selEm.description}</p>
                 {selOp ? (
-                  <p className="mt-2"><Layers size={12} className="mr-1 inline text-chestnut" />{selOp.team}: {selOp.route_names.join(" → ")} <span className="num text-muted">({selOp.distance} km)</span></p>
+                  <p className="mt-2"><Layers size={12} className="mr-1 inline text-glow" />{selOp.team}: {selOp.route_names.join(" → ")} <span className="num text-muted">({selOp.distance} km)</span></p>
                 ) : (
                   <>
                     <Button size="sm" className="mt-2" icon={<Route size={13} />} onClick={() => previewRoute(selEm.id)}>Preview nearest-team route</Button>
-                    {preview?.id === selEm.id && <p className="mt-2 text-teal">{preview.text}</p>}
+                    {preview?.id === selEm.id && <p className="mt-2 text-sky">{preview.text}</p>}
                   </>
                 )}
               </div>
