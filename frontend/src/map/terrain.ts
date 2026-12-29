@@ -4,8 +4,8 @@ import * as THREE from "three";
 
 export const MAP_SCALE = 0.22;
 export const WATER_LEVEL = -0.12;
-export const TERRAIN_W = 30;
-export const TERRAIN_D = 22;
+export const TERRAIN_W = 38;
+export const TERRAIN_D = 29;
 
 /** Backend map coordinates (x 0–100, y 0–70) → world XZ. */
 export function toWorld(x: number, y: number): [number, number] {
@@ -30,65 +30,93 @@ export function rawHeight(x: number, z: number) {
   return h * 0.85 + 0.55;
 }
 
-/** Terraced height used for the geometry, giving the layered contour look. */
-export function heightAt(x: number, z: number) {
-  const h = rawHeight(x, z);
-  const step = 0.22;
-  const q = Math.round(h / step) * step;
-  return h + (q - h) * 0.45;
-}
+/** Height of the land, used by the geometry and by everything standing on it. */
+export const heightAt = rawHeight;
 
 /** Height at which markers and roads sit (never below the water). */
 export function groundAt(x: number, z: number) {
   return Math.max(heightAt(x, z), WATER_LEVEL + 0.04);
 }
 
-const RAMP: [number, THREE.Color][] = [
-  [-0.6, new THREE.Color("#1C4152")],
-  [0.15, new THREE.Color("#28505E")],
-  [0.7, new THREE.Color("#325D69")],
-  [1.25, new THREE.Color("#46727C")],
-  [1.9, new THREE.Color("#628C95")],
-  [2.6, new THREE.Color("#9DB9C0")],
-];
-
-function rampColor(h: number, out: THREE.Color) {
-  if (h <= RAMP[0][0]) return out.copy(RAMP[0][1]);
-  for (let i = 1; i < RAMP.length; i++) {
-    if (h <= RAMP[i][0]) {
-      const t = (h - RAMP[i - 1][0]) / (RAMP[i][0] - RAMP[i - 1][0]);
-      return out.copy(RAMP[i - 1][1]).lerp(RAMP[i][1], t);
-    }
-  }
-  return out.copy(RAMP[RAMP.length - 1][1]);
-}
-
-export function buildTerrainGeometry(segX = 180, segZ = 132) {
+export function buildTerrainGeometry(segX = 304, segZ = 232) {
   const geo = new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_D, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
-  const colors = new Float32Array(pos.count * 3);
-  const c = new THREE.Color();
-  const contour = new THREE.Color("#86AAB4");
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    const raw = rawHeight(x, z);
-    const h = heightAt(x, z);
-    // soften the rim so the block reads as a cut-out of land
-    const edge = Math.min(1, Math.min(TERRAIN_W / 2 - Math.abs(x), TERRAIN_D / 2 - Math.abs(z)) / 1.2);
-    pos.setY(i, h * (0.35 + 0.65 * edge) - (1 - edge) * 0.15);
-    rampColor(raw, c);
-    // thin contour lines every 0.22 units
-    const f = Math.abs(raw / 0.22 - Math.round(raw / 0.22));
-    if (f < 0.06) c.lerp(contour, 0.22);
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
   geo.computeVertexNormals();
   return geo;
 }
+
+/** Shared by the land and the water, so mist drifts across both and both fade into the night together. */
+const ATMOSPHERE = `
+  varying vec3 vPlace;
+  uniform float uTime;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+  }
+  float cloud(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 19.0) * 0.15; }
+  vec3 atmosphere(vec3 lit) {
+    float drift = cloud(vPlace.xz * 0.32 + vec2(uTime * 0.05, uTime * 0.018));
+    float mist = smoothstep(0.36, 0.78, drift) * (1.0 - smoothstep(0.0, 1.0, vPlace.y));
+    lit = mix(lit, vec3(0.16, 0.27, 0.32), mist * 0.5);
+    vec2 e = abs(vPlace.xz) / vec2(${(TERRAIN_W / 2).toFixed(1)}, ${(TERRAIN_D / 2).toFixed(1)});
+    float edge = pow(pow(e.x, 4.0) + pow(e.y, 4.0), 0.25);
+    return mix(lit, uNight, smoothstep(0.66, 0.97, edge));
+  }`;
+
+export type AnimatedMaterial = THREE.MeshStandardMaterial & { userData: { time: { value: number } } };
+
+function atmospheric(parameters: THREE.MeshStandardMaterialParameters, night: string, helpers: string, color: string, normal = "") {
+  const m = new THREE.MeshStandardMaterial(parameters) as AnimatedMaterial;
+  m.userData.time = { value: 0 };
+  m.customProgramCacheKey = () => color + normal;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = m.userData.time;
+    shader.uniforms.uNight = { value: new THREE.Color(night) };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPlace;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nuniform vec3 uNight;\n${ATMOSPHERE}\n${helpers}`)
+      .replace("#include <color_fragment>", color)
+      .replace("#include <normal_fragment_maps>", normal)
+      .replace("#include <opaque_fragment>", "outgoingLight = atmosphere(outgoingLight);\n#include <opaque_fragment>");
+  };
+  return m;
+}
+
+/**
+ * Land material. Elevation colour and contour lines are worked out for every pixel rather than stored on the
+ * mesh, so they stay crisp at any zoom.
+ */
+export const createLandMaterial = (night: string) => atmospheric({ roughness: 0.9 }, night, `
+  float contour(float h, float every, float width) {
+    float f = h / every;
+    return 1.0 - smoothstep(width * 0.5, width * 0.5 + 1.0, abs(fract(f - 0.5) - 0.5) / max(fwidth(f), 1e-5));
+  }`, `
+  float h = vPlace.y;
+  vec3 land = mix(vec3(0.022, 0.050, 0.066), vec3(0.040, 0.082, 0.100), smoothstep(-0.2, 0.9, h));
+  land = mix(land, vec3(0.095, 0.155, 0.180), smoothstep(0.9, 1.9, h));
+  land = mix(land, vec3(0.420, 0.520, 0.560), smoothstep(1.8, 2.8, h));
+  land *= 0.86 + 0.28 * cloud(vPlace.xz * 3.0);
+  float lines = max(contour(h, 0.2, 0.4) * 0.10, contour(h, 1.0, 1.0) * 0.26);
+  land = mix(land, vec3(0.42, 0.62, 0.66), lines);
+  float shore = 1.0 - smoothstep(0.0, 0.06, abs(h - (${WATER_LEVEL.toFixed(3)})));
+  diffuseColor.rgb = mix(land, vec3(0.22, 0.50, 0.56), shore * 0.6);`);
+
+/** Flood water: small moving ripples that catch the moonlight. */
+export const createWaterMaterial = (night: string) => atmospheric(
+  { color: "#0F3A50", transparent: true, opacity: 0.86, roughness: 0.22, metalness: 0.1 }, night, `
+  float ripple(vec2 p) {
+    return noise(p * 2.6 + vec2(uTime * 0.35, uTime * 0.2)) + 0.5 * noise(p * 6.0 - vec2(uTime * 0.5, uTime * 0.28));
+  }`, "", `
+  vec2 q = vPlace.xz;
+  float r0 = ripple(q);
+  vec3 wave = normalize(vec3(r0 - ripple(q + vec2(0.05, 0.0)), 0.42, r0 - ripple(q + vec2(0.0, 0.05))));
+  normal = normalize((viewMatrix * vec4(wave, 0.0)).xyz);`);
 
 /** Samples a road segment so it drapes over the terrain. */
 export function drapedLine(ax: number, az: number, bx: number, bz: number, lift = 0.07, samples = 24): [number, number, number][] {

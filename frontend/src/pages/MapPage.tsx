@@ -1,36 +1,20 @@
 import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
-import { Box, Layers, Lock, LockOpen, Route, Square } from "lucide-react";
-import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Layers, Lock, LockOpen, Route } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { buildMarkers } from "../components/CoordinatorActions";
 import { GraphCanvas } from "../components/GraphCanvas";
 import { Button, kindLabel, LocationKindDot, PageHeader, Panel, SeverityBadge, StatusBadge } from "../components/ui";
 import type { MapSelection } from "../map/DisasterMap3D";
+import { MapErrorBoundary, useViewMode, ViewToggle } from "../map/support";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
 
 const DisasterMap3D = lazy(() => import("../map/DisasterMap3D"));
 
-function webglAvailable() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
-/** Falls back to 2D if the 3D scene throws (e.g. WebGL context failure). */
-class MapErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
-
 export default function MapPage() {
   const { state, actions, busy, selectedEmergency, setSelectedEmergency } = useSim();
-  const hasGL = useMemo(webglAvailable, []);
-  const [mode, setMode] = useState<"3d" | "2d">(hasGL ? "3d" : "2d");
+  const [mode, setMode] = useViewMode();
   const [selection, setSelection] = useState<MapSelection>(null);
   const [preview, setPreview] = useState<{ id: string; route: number[]; text: string } | null>(null);
 
@@ -74,16 +58,7 @@ export default function MapPage() {
       <PageHeader eyebrow="Graph · adjacency list in C" title="Disaster map"
         description="Click a road to block or reopen it. BFS and Dijkstra skip blocked roads."
         actions={
-          <div className="inline-flex rounded-lg border border-line bg-glass p-1">
-            <button onClick={() => setMode("3d")} disabled={!hasGL}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition ${mode === "3d" ? "bg-raised text-ink" : "text-muted hover:text-ink disabled:opacity-40"}`}>
-              <Box size={14} /> 3D terrain
-            </button>
-            <button onClick={() => setMode("2d")}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition ${mode === "2d" ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}>
-              <Square size={14} /> 2D plan
-            </button>
-          </div>
+          <ViewToggle mode={mode} onChange={setMode} labels={["3D terrain", "2D plan"]} />
         } />
 
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">

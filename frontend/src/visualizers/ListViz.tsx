@@ -45,13 +45,13 @@ export default function ListViz() {
       case "visit": return `Visit node ${s.index}${n ? ` (${n.emergency_id})` : ""}, follow next.`;
       case "match": return `Match at node ${s.index}: ${n?.emergency_id}.`;
       case "link": return s.index === 0 ? "List empty: HEAD → new node." : `Tail found. node ${s.index - 1}.next → new node ${n?.emergency_id}.`;
-      case "not_found": return "Reached NULL — not found.";
+      case "not_found": return "Reached NULL - not found.";
       case "unlink": return `Unlink node ${s.index}.`;
     }
   });
 
   return (
-    <LabSection title="Singly linked list — rescue history" source="linked_list.c"
+    <LabSection title="Singly linked list - rescue history" source="linked_list.c"
       summary={<>Completed operations are appended at the tail. With only a HEAD pointer, insert-at-end walks the whole list first; searching is a linear traversal following each <span className="num">next</span> pointer until NULL.</>}
       complexity={[{ label: "Insert at end", value: "O(n)" }, { label: "Search / delete", value: "O(n)" }, { label: "Traverse", value: "O(n)" }, { label: "Space", value: "O(n)" }]}
       controls={<div className="space-y-3">
@@ -104,7 +104,7 @@ export default function ListViz() {
         </Callout>
         <div className="panel p-4">
           <div className="eyebrow mb-3">Execution trace</div>
-          <StepLog lines={lines as string[]} index={player.index} empty="The list is empty — complete a rescue to add a node." />
+          <StepLog lines={lines as string[]} index={player.index} empty="The list is empty - complete a rescue to add a node." />
         </div>
       </>} />
   );

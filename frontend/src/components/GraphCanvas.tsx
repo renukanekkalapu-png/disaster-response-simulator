@@ -75,10 +75,15 @@ function project(locations: Location[], w: number, h: number) {
   return { px: (x: number) => ox + (x - minX) * sx, py: (y: number) => oy + (y - minY) * sy };
 }
 
-export function GraphCanvas({
-  locations, roads, nodeStyle, edgeStyle, path, wave, markers = [], showWeights = true,
-  onNodeClick, onEdgeClick, selectedNode, className = "", height = 420,
-}: {
+/** Heights for the 3D view: every place rises to its value, and `level` is how high the search has risen. */
+export interface Relief {
+  values: Map<number, number>;
+  max: number;
+  level: number | null;
+  label: string;
+}
+
+export interface GraphProps {
   locations: Location[];
   roads: Road[];
   nodeStyle?: (id: number) => NodeStyle | undefined;
@@ -92,7 +97,13 @@ export function GraphCanvas({
   selectedNode?: number | null;
   className?: string;
   height?: number | string;
-}) {
+  relief?: Relief;         // used by the 3D view only
+}
+
+export function GraphCanvas({
+  locations, roads, nodeStyle, edgeStyle, path, wave, markers = [], showWeights = true,
+  onNodeClick, onEdgeClick, selectedNode, className = "", height = 420,
+}: GraphProps) {
   const [ref, { w, h }] = useSize();
   const ready = w > 0 && h > 0 && locations.length > 0;
 
@@ -259,7 +270,7 @@ function SearchWave({ wave, roads, at }: {
 }
 
 /** Share of a road covered when leaving place `u`, from 0 to 1. */
-function litFraction(wave: Wave, u: number, distance: number) {
+export function litFraction(wave: Wave, u: number, distance: number) {
   const d = wave.dist.get(u);
   return d === undefined ? 0 : Math.min(1, Math.max(0, (wave.reach - d) / distance));
 }

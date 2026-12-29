@@ -59,14 +59,14 @@ export default function HashViz() {
       case "compare": return `Compare key at chain position ${s.position}: ${s.match ? "match" : "no match"}`;
       case "inserted": return `Link new node at chain position ${s.position}.`;
       case "found": return `Found at bucket ${s.bucket}, position ${s.position}.`;
-      case "not_found": return `Reached end of chain — key not present.`;
+      case "not_found": return `Reached end of chain - key not present.`;
     }
   }), [steps, M, B]);
 
   const chars = steps.filter((s): s is Extract<HashStep, { type: "char" }> => s.type === "char");
 
   return (
-    <LabSection title="Hash table — emergency records" source="hashmap.c"
+    <LabSection title="Hash table - emergency records" source="hashmap.c"
       summary={<>The primary store for every emergency. A polynomial hash maps the ID string to one of {B} buckets; collisions are resolved by separate chaining (a linked list per bucket). With {table?.size ?? "n"} records in {B} buckets, collisions are guaranteed.</>}
       complexity={[{ label: "Insert / search / delete", value: "O(1) avg · O(n) worst" }, { label: "Hash", value: "O(key length)" }, { label: "Space", value: "O(n + buckets)" }]}
       controls={<div className="space-y-3">
@@ -134,9 +134,9 @@ export default function HashViz() {
         )}
         {trace && player.done && (
           <Callout tone={result === "not_found" ? "warn" : "ok"}>
-            {result === "found" && <>Found <strong className="num">{trace.t.key}</strong> after {steps.filter((s) => s.type === "compare").length} comparison(s) — no linear scan of all records.</>}
+            {result === "found" && <>Found <strong className="num">{trace.t.key}</strong> after {steps.filter((s) => s.type === "compare").length} comparison(s) - no linear scan of all records.</>}
             {result === "not_found" && <><strong className="num">{trace.t.key}</strong> is not in the table.</>}
-            {result === "inserted" && <>Inserted <strong className="num">{trace.t.key}</strong> into bucket {bucket}{collision ? " — a collision resolved by chaining." : "."}</>}
+            {result === "inserted" && <>Inserted <strong className="num">{trace.t.key}</strong> into bucket {bucket}{collision ? " - a collision resolved by chaining." : "."}</>}
           </Callout>
         )}
         <div className="panel p-4">

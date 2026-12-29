@@ -1,7 +1,7 @@
 import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import { GraphCanvas } from "../components/GraphCanvas";
+import { GraphView } from "../components/GraphView";
 import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
@@ -41,6 +41,8 @@ export default function BFSViz() {
   const player = useTracePlayer(steps.length);
   const f = result ? frameAt(result, player.index) : null;
   const done = player.done && steps.length > 0;
+  const level = f && f.current !== null ? f.discovered.get(f.current) ?? null : null;
+  const relief = f && result ? { values: f.discovered, max: 5, level, label: `Level ${level}` } : undefined;
 
   const lines = useMemo(() => steps.map((s) => {
     switch (s.type) {
@@ -69,7 +71,7 @@ export default function BFSViz() {
         <PlayerControls player={player} count={steps.length} />
       </div>}
       visual={result && f ? (
-        <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} showWeights={false}
+        <GraphView locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} showWeights={false} relief={relief}
           nodeStyle={(id) => {
             const lvl = f.discovered.get(id);
             if (lvl === undefined) return done ? { dim: true } : { fill: P.slate };

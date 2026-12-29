@@ -1,6 +1,6 @@
 import { P } from "../styles/palette";
 import { useEffect, useMemo, useState } from "react";
-import { GraphCanvas } from "../components/GraphCanvas";
+import { GraphView } from "../components/GraphView";
 import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
@@ -22,7 +22,7 @@ export default function GraphViz() {
   const name = (id: number) => graph?.locations[id]?.name ?? String(id);
 
   const lines = useMemo(() => edges.map((e) =>
-    `Visit edge node → ${name(e.to)} (weight ${e.weight})${e.blocked ? " — BLOCKED, ignored by BFS/Dijkstra" : ""}`), [edges, graph]); // eslint-disable-line
+    `Visit edge node → ${name(e.to)} (weight ${e.weight})${e.blocked ? " - BLOCKED, ignored by BFS/Dijkstra" : ""}`), [edges, graph]); // eslint-disable-line
 
   if (!graph) return <div className="py-16 text-center text-sm text-muted">Loading graph…</div>;
 
@@ -30,12 +30,12 @@ export default function GraphViz() {
   const toggle = (r: Road) => actions.setRoad(r.from, r.to, r.status !== "Blocked");
 
   return (
-    <LabSection title="Graph — adjacency list" source="graph.c"
+    <LabSection title="Graph - adjacency list" source="graph.c"
       summary={<>Locations are vertices and roads are weighted, undirected edges. Each vertex holds a linked list of edge nodes. Select a vertex to walk its adjacency list; click any road to block or reopen it in the C graph.</>}
       complexity={[{ label: "Add vertex", value: "O(1)" }, { label: "Add / find edge", value: "O(deg)" }, { label: "Neighbours", value: "O(deg)" }, { label: "Space", value: "O(V + E)" }]}
       controls={<PlayerControls player={player} count={edges.length} />}
       visual={
-        <GraphCanvas locations={graph.locations} roads={graph.roads} height={LAB_GRAPH_HEIGHT}
+        <GraphView locations={graph.locations} roads={graph.roads} height={LAB_GRAPH_HEIGHT}
           selectedNode={vertex}
           onNodeClick={setVertex}
           onEdgeClick={toggle}

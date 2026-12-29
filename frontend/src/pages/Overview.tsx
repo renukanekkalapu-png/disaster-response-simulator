@@ -1,13 +1,18 @@
 import { P } from "../styles/palette";
+import { lazy, Suspense } from "react";
 import { motion } from "motion/react";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router";
 import { buildMarkers, CoordinatorActions } from "../components/CoordinatorActions";
 import { ActivityFeed } from "../components/LiveSync";
 import { GraphCanvas } from "../components/GraphCanvas";
+import { MapErrorBoundary, useViewMode, ViewToggle } from "../map/support";
 import { SimControls } from "../components/SimControls";
 import { Button, EmptyState, PageHeader, Panel, SeverityBadge, StatusBadge } from "../components/ui";
 import { useSim } from "../state/SimulationContext";
+
+const DisasterMap3D = lazy(() => import("../map/DisasterMap3D"));
+const MAP_HEIGHT = "max(280px, calc(100dvh - 506px))";
 
 function Metric({ label, value, tone, sub, i }: { label: string; value: number | string; tone: string; sub?: string; i: number }) {
   return (
@@ -27,9 +32,13 @@ function Metric({ label, value, tone, sub, i }: { label: string; value: number |
 
 export default function Overview() {
   const { state, actions, setSelectedEmergency, busy } = useSim();
+  const [mode, setMode] = useViewMode();
   const m = state?.metrics;
   const recent = [...(state?.emergencies ?? [])].sort((a, b) => b.seq - a.seq).slice(0, 6);
   const activePath = state?.operations[0]?.route;
+  const flatMap = state && (
+    <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)} path={activePath} height={MAP_HEIGHT} showWeights={false} />
+  );
 
   return (
     <>
@@ -51,10 +60,20 @@ export default function Overview() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Panel eyebrow="Live graph from the C backend" title="Valley map"
-          action={<Link to="/map" className="inline-flex items-center gap-1 text-sm text-sky hover:underline">Open 3D map <ArrowUpRight size={14} /></Link>}
+          action={<Link to="/map" className="inline-flex items-center gap-1 text-sm text-sky hover:underline">Open full map <ArrowUpRight size={14} /></Link>}
           bodyClass="p-2">
           {state ? (
-            <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)} path={activePath} height="max(280px, calc(100dvh - 506px))" showWeights={false} />
+            <div className="relative mb-2 overflow-hidden rounded-lg" style={{ height: MAP_HEIGHT }}>
+              {mode === "3d" ? (
+                <MapErrorBoundary fallback={flatMap}>
+                  <Suspense fallback={null}>
+                    <DisasterMap3D embedded locations={state.locations} roads={state.roads} teams={state.teams} emergencies={state.emergencies}
+                      operations={state.operations} highlightRoute={activePath} selection={null} onSelect={() => {}} />
+                  </Suspense>
+                </MapErrorBoundary>
+              ) : flatMap}
+              <ViewToggle mode={mode} onChange={setMode} className="absolute bottom-2 right-2 z-10" />
+            </div>
           ) : <div className="h-[280px]" />}
           <div className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-3 text-xs text-muted">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-green" /> Rescue centre</span>

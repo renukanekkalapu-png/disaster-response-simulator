@@ -54,7 +54,7 @@ export default function Teams() {
                         </button>
                       )}
                     </td>
-                    <td className="num px-5 py-3 text-right">{t.assignment ? <span className="font-semibold text-glow">{t.assignment}</span> : <span className="text-muted">—</span>}</td>
+                    <td className="num px-5 py-3 text-right">{t.assignment ? <span className="font-semibold text-glow">{t.assignment}</span> : <span className="text-muted">-</span>}</td>
                   </motion.tr>
                 );
               })}

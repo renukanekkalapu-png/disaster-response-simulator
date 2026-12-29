@@ -35,8 +35,8 @@ export default function QueueViz() {
   };
 
   return (
-    <LabSection title="FIFO queue — incoming emergencies" source="queue.c"
-      summary={<>A singly linked queue with FRONT and REAR pointers. New reports are enqueued at the rear; the coordinator can only assess the emergency at the front — first in, first out. The same structure drives BFS.</>}
+    <LabSection title="FIFO queue - incoming emergencies" source="queue.c"
+      summary={<>A singly linked queue with FRONT and REAR pointers. New reports are enqueued at the rear; the coordinator can only assess the emergency at the front - first in, first out. The same structure drives BFS.</>}
       complexity={[{ label: "Enqueue", value: "O(1)" }, { label: "Dequeue", value: "O(1)" }, { label: "Peek / isEmpty", value: "O(1)" }, { label: "Space", value: "O(n)" }]}
       controls={<div className="space-y-3">
         <div className="flex flex-wrap gap-2">
@@ -46,7 +46,7 @@ export default function QueueViz() {
           <span className="mx-1 w-px self-stretch bg-line" />
           <Button size="sm" disabled={busy} onClick={async () => { setReplay(null); await actions.demoEvent(); }}>Enqueue: report demo emergency</Button>
           <Button size="sm" variant="primary" disabled={!queue?.front || busy} onClick={async () => { setReplay(null); if (queue?.front) await actions.assess(queue.front); }}>
-            Dequeue: assess {queue?.front ?? "—"}
+            Dequeue: assess {queue?.front ?? "-"}
           </Button>
         </div>
         {replay && <PlayerControls player={player} count={1} />}
@@ -86,7 +86,7 @@ export default function QueueViz() {
       side={<>
         <Callout>
           {replay
-            ? <><strong>{replay.label}.</strong> {player.index < 0 ? "Showing the queue before the operation — press play." : replay.step.type === "enqueue" ? "A new node was linked after REAR and REAR moved to it." : "FRONT moved to the next node and the old front was freed."}</>
+            ? <><strong>{replay.label}.</strong> {player.index < 0 ? "Showing the queue before the operation - press play." : replay.step.type === "enqueue" ? "A new node was linked after REAR and REAR moved to it." : "FRONT moved to the next node and the old front was freed."}</>
             : <>Live queue from <span className="num">GET /api/structures/queue</span>. Assessing out of order is rejected by the C backend with HTTP 409.</>}
         </Callout>
         <div className="panel p-4">

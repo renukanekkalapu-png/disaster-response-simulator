@@ -327,7 +327,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       }
     },
     complete: async (id) => {
-      const r = await run(() => api.complete(id), (x) => `${x.emergency.id} completed — added to history`);
+      const r = await run(() => api.complete(id), (x) => `${x.emergency.id} completed - added to history`);
       if (r) setTraces((t) => ({ ...t, complete: r }));
       return r;
     },
@@ -341,7 +341,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     },
     setRoad: async (from, to, blocked) => {
       const r = await run(() => (blocked ? api.blockRoad(from, to) : api.reopenRoad(from, to)),
-        () => (blocked ? "Road blocked — graph updated" : "Road reopened — graph updated"));
+        () => (blocked ? "Road blocked - graph updated" : "Road reopened - graph updated"));
       return !!r;
     },
     addTeam: async (name, loc) => !!(await run(() => api.addTeam(name, loc), (x) => `${x.team.name} added`)),

@@ -1,7 +1,7 @@
 import { P } from "../styles/palette";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { GraphCanvas } from "../components/GraphCanvas";
+import { GraphView } from "../components/GraphView";
 import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
@@ -34,7 +34,7 @@ export default function GreedyViz() {
   const maxDist = Math.max(1, ...cands.map((c) => c.distance ?? 0));
 
   const lines = [
-    ...cands.map((c) => !c.available ? `${c.team}: assigned — skip.` : !c.reachable ? `${c.team} at ${c.location}: Dijkstra finds no open route — skip.` : `${c.team} at ${c.location}: Dijkstra distance ${c.distance} km.`),
+    ...cands.map((c) => !c.available ? `${c.team}: assigned - skip.` : !c.reachable ? `${c.team} at ${c.location}: Dijkstra finds no open route - skip.` : `${c.team} at ${c.location}: Dijkstra distance ${c.distance} km.`),
     ...(cands.length ? [result!.explanation] : []),
   ];
 
@@ -43,7 +43,7 @@ export default function GreedyViz() {
 
   return (
     <LabSection title="Greedy nearest-team selection" source="greedy.c"
-      summary={<>For each available team, run Dijkstra to the emergency and keep the smallest distance (ties → alphabetical team name). A locally optimal choice per emergency — fast and explainable, but not a global optimum across all emergencies.</>}
+      summary={<>For each available team, run Dijkstra to the emergency and keep the smallest distance (ties → alphabetical team name). A locally optimal choice per emergency - fast and explainable, but not a global optimum across all emergencies.</>}
       complexity={[{ label: "Time", value: "O(T · (V² + E))" }, { label: "Space", value: "O(T + V)" }]}
       controls={<div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -59,7 +59,7 @@ export default function GreedyViz() {
         <PlayerControls player={player} count={count} />
       </div>}
       visual={result ? (
-        <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} path={path}
+        <GraphView locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT} path={path}
           nodeStyle={(id) => {
             if (id === result.target) return { ring: P.coral, pulse: true, label: "SOS" };
             const here = cands.filter((c, i) => c.location_id === id && i <= shown);
@@ -85,7 +85,7 @@ export default function GreedyViz() {
                   className={`rounded-lg border px-3 py-2 text-[13px] ${isBest ? "border-green bg-green/[0.06]" : i === shown ? "border-gold bg-gold/10" : "border-line"}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{c.team}</span>
-                    <span className="num text-xs">{seen ? (c.distance !== null ? `${c.distance} km` : "—") : "?"}</span>
+                    <span className="num text-xs">{seen ? (c.distance !== null ? `${c.distance} km` : "-") : "?"}</span>
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
                     <motion.div className={`h-full ${isBest ? "bg-green" : "bg-amber/60"}`} initial={{ width: 0 }}

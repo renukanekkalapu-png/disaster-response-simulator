@@ -1,7 +1,7 @@
 import { P } from "../styles/palette";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import { GraphCanvas } from "../components/GraphCanvas";
+import { GraphView } from "../components/GraphView";
 import { Button } from "../components/ui";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
@@ -38,6 +38,11 @@ function waveOf(r: DijkstraResult, f: Frame) {
   return { from: r.source, to: f.current, reach: Math.max(...dist.values()), dist };
 }
 
+/** In 3D a place stands as high as its distance; the light rises to the last finalised distance. */
+function reliefOf(f: Frame, max: number, level: number | null) {
+  return { values: new Map(f.dist.flatMap((d, id) => (d === null ? [] : [[id, d] as [number, number]]))), max, level, label: `Search level ${level} km` };
+}
+
 export default function DijkstraViz() {
   const { state, traces, live } = useSim();
   const [source, setSource] = useState(0);
@@ -64,6 +69,9 @@ export default function DijkstraViz() {
   const player = useTracePlayer(steps.length);
   const frame = result ? frameAt(result, player.index, n) : null;
   const done = player.done && steps.length > 0;
+  const wave = result && frame ? waveOf(result, frame) : undefined;
+  // fixed scale for the whole run, taken from the final distances
+  const tallest = useMemo(() => (result ? Math.max(...frameAt(result, result.steps.length - 1, n).dist.map((d) => d ?? 0)) : 0), [result, n]);
 
   const lines = useMemo(() => steps.map((s) => {
     switch (s.type) {
@@ -101,8 +109,8 @@ export default function DijkstraViz() {
         <PlayerControls player={player} count={steps.length} />
       </div>}
       visual={result && frame ? (
-        <GraphCanvas locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT}
-          wave={waveOf(result, frame)}
+        <GraphView locations={state.locations} roads={state.roads} height={LAB_GRAPH_HEIGHT}
+          wave={wave} relief={reliefOf(frame, tallest, wave?.reach ?? null)}
           path={done && result.reachable ? result.path : undefined}
           nodeStyle={(id) => {
             const d = frame.dist[id];

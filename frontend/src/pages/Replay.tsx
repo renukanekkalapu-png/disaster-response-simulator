@@ -12,7 +12,8 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Activity, ChevronRight, CircleDot, Pause, Play, Radio, RotateCcw, Truck, X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { MapErrorBoundary, useViewMode, ViewToggle } from "../map/support";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
 import type { Location, ReplayFrame, Road } from "../types/api";
@@ -20,9 +21,12 @@ import {
   C, SEVERITY_COLOR, TEAM_COLOR, code, eventLabel, interpolateView, pointOnRoute, roadKey, teamStatus,
   viewFromSnapshot, viewFromState, type TeamStatus, type View, type VOp,
 } from "../replay/model";
+import type { ReplaySelection } from "../replay/ReplayMap3D";
+
+const ReplayMap3D = lazy(() => import("../replay/ReplayMap3D"));
 
 type Mode = "live" | "replay";
-type Selection = { kind: "location" | "emergency" | "team"; id: number } | null;
+type Selection = ReplaySelection;
 
 const SPEEDS = [1, 2, 4] as const;
 const TICK_MS = 1000;       // one recorded simulation tick = 1 s at 1x (the live tick rate)
@@ -97,9 +101,11 @@ function useAnimationFrame(active: boolean, cb: (dt: number, now: number) => voi
   ref.current = cb;
   useEffect(() => {
     if (!active) return;
-    let raf = 0, prev = performance.now();
+    // Timed from the first frame, not from performance.now(): a frame's timestamp can be earlier than this effect,
+    // and a negative step would move the replay to frame -1.
+    let raf = 0, prev: number | null = null;
     const loop = (now: number) => {
-      ref.current(Math.min(now - prev, 100), now);
+      ref.current(prev === null ? 0 : Math.min(now - prev, 100), now);
       prev = now;
       raf = requestAnimationFrame(loop);
     };
@@ -162,6 +168,7 @@ export default function Replay() {
   const { state } = useSim();
   const { frames, loaded, error } = useRecording();
   const [mode, setMode] = useState<Mode>("live");
+  const [viewMode, setViewMode] = useViewMode();
   const [cursor, setCursor] = useState(0);              // fractional frame index (replay)
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
@@ -215,10 +222,17 @@ export default function Replay() {
       <Header mode={mode} view={view} frame={currentFrame} onLive={goLive} framesCount={frames.length} />
       <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="relative h-[420px] overflow-hidden border-b sm:h-[520px] lg:h-auto lg:border-b-0 lg:border-r" style={{ borderColor: C.line }}>
-          {view && (
+          {view && (viewMode === "3d" ? (
+            <MapErrorBoundary fallback={<ReplayMap view={view} locations={state.locations} roads={state.roads} selection={selection} onSelect={setSelection} />}>
+              <Suspense fallback={null}>
+                <ReplayMap3D view={view} locations={state.locations} roads={state.roads} selection={selection} onSelect={setSelection} />
+              </Suspense>
+            </MapErrorBoundary>
+          ) : (
             <ReplayMap view={view} locations={state.locations} roads={state.roads} selection={selection}
               onSelect={setSelection} />
-          )}
+          ))}
+          <ViewToggle mode={viewMode} onChange={setViewMode} className="absolute bottom-3 right-3 z-10" />
           <AnimatePresence>
             {selection && view && (
               <Inspector view={view} selection={selection} locations={state.locations} roads={state.roads}
@@ -536,7 +550,7 @@ function Inspector({ view, selection, locations, roads, onClose }: {
       ["Severity", <span style={{ color: SEVERITY_COLOR[e.severity] }}>{e.severity}</span>],
       ["Description", e.desc],
       ["Status", e.status],
-      ["Assigned team", team ? team.name : "—"],
+      ["Assigned team", team ? team.name : "-"],
       ...(op ? [["Route", op.path.map(name).join(" → ")] as [string, ReactNode],
         ["Progress", `${op.progress.toFixed(1)} / ${op.distance} km`] as [string, ReactNode]] : []),
     ] : [["Status", "Not present at this point of the recording"]];
@@ -548,7 +562,7 @@ function Inspector({ view, selection, locations, roads, onClose }: {
       ["Status", <StatusBadge status={status} />],
       ["Current location", op && status !== "Assigned" ? (op.arrived ? name(op.path[op.path.length - 1]) : `between stops, ${op.progress.toFixed(1)} km travelled`) : name(t.loc)],
       ["Availability", t.available ? "Available" : "Unavailable"],
-      ["Assigned emergency", op ? code(op.em) : "—"],
+      ["Assigned emergency", op ? code(op.em) : "-"],
       ...(op ? [["Destination", name(op.path[op.path.length - 1])] as [string, ReactNode]] : []),
     ] : [["Status", "Not present at this point of the recording"]];
   }

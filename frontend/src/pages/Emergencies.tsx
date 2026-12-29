@@ -80,7 +80,7 @@ export default function Emergencies() {
                     <Hash size={16} className="mt-0.5 text-sky" />
                     <div className="flex-1">
                       {lookup.found ? <strong className="num">{lookup.id}</strong> : <strong className="num text-coral">{lookup.id} not found</strong>}
-                      <span className="text-muted"> — hash(“{lookup.hash.key}”) = <span className="num text-ink">{lookup.hash.bucket}</span>,
+                      <span className="text-muted"> - hash(“{lookup.hash.key}”) = <span className="num text-ink">{lookup.hash.bucket}</span>,
                         {" "}{comparisons} key comparison{comparisons === 1 ? "" : "s"} in that bucket’s chain. </span>
                       <Link to="/lab?tab=hash" className="text-sky hover:underline">Step through it</Link>
                     </div>
@@ -109,7 +109,7 @@ export default function Emergencies() {
                       <td className="px-3 py-3">{e.location}</td>
                       <td className="px-3 py-3"><SeverityBadge severity={e.severity} /></td>
                       <td className="px-3 py-3"><StatusBadge status={e.status} /></td>
-                      <td className="px-5 py-3 text-right text-muted">{e.team ?? "—"}</td>
+                      <td className="px-5 py-3 text-right text-muted">{e.team ?? "-"}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -8,8 +8,8 @@ const point = new THREE.Vector3();
  * Text label pinned to a 3D object. It is one plain DOM element rather than drei's <Html>, which mounts a
  * separate React root per label and throws a removeChild error whenever the map is closed.
  */
-export function MapLabel({ y, text, count = 0, color, className, front = false }: {
-  y: number; text: string; count?: number; color?: string; className: string; front?: boolean;
+export function MapLabel({ y, text, value, count = 0, color, className, front = false }: {
+  y: number; text: string; value?: string; count?: number; color?: string; className: string; front?: boolean;
 }) {
   const anchor = useRef<THREE.Group>(null);
   const canvas = useThree((s) => s.gl.domElement);
@@ -24,13 +24,19 @@ export function MapLabel({ y, text, count = 0, color, className, front = false }
     el.className = `pointer-events-none absolute left-0 top-0 whitespace-nowrap ${className}`;
     el.style.background = color ?? "";
     el.textContent = text;
+    if (value !== undefined) {
+      const v = document.createElement("span");
+      v.className = "num ml-2 text-[13px] font-semibold text-glow";
+      v.textContent = value;
+      el.appendChild(v);
+    }
     if (count > 0) {
       const badge = document.createElement("span");
       badge.className = "num ml-1.5 text-coral";
       badge.textContent = `●${count}`;
       el.appendChild(badge);
     }
-  }, [el, text, count, color, className]);
+  }, [el, text, value, count, color, className]);
 
   useFrame(({ camera, size }) => {
     if (!anchor.current) return;

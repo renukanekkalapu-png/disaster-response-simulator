@@ -40,7 +40,7 @@ function describe(s: HeapStep, arr: (Cell | null)[]): string {
     case "append": return `Append ${s.emergency_id} at index ${s.index} (next free leaf).`;
     case "compare": return `Compare index ${s.i} (${at(s.i)}) with ${s.j} (${at(s.j)}): ${s.less ? "higher priority → swap" : "order is fine"}.`;
     case "swap": return `Swap indices ${s.i} ↔ ${s.j}.`;
-    case "remove_root": return `Remove root ${s.emergency_id} — the highest-priority emergency.`;
+    case "remove_root": return `Remove root ${s.emergency_id} - the highest-priority emergency.`;
     case "move_last": return `Move last element (index ${s.from}) to the root, then heapify down.`;
     case "update": return `Update key at index ${s.index}: ${s.old_key} → ${s.new_key} (priority ${-s.new_key}).`;
     case "settled": return `Settled at index ${s.index}. Heap property restored.`;
@@ -72,7 +72,7 @@ export default function HeapViz() {
   const preview = async () => {
     try {
       const r = await api.heapPreviewExtract();
-      setScenario({ label: `Preview: extract ${r.extracted}`, before: r.heap_before, steps: r.heap_trace, after: r.heap_after, note: "Run on a copy of the C heap — the real heap is unchanged." });
+      setScenario({ label: `Preview: extract ${r.extracted}`, before: r.heap_before, steps: r.heap_trace, after: r.heap_after, note: "Run on a copy of the C heap - the real heap is unchanged." });
     } catch { /* toast-less: empty heap */ }
   };
 
@@ -87,7 +87,7 @@ export default function HeapViz() {
   const hiColor = frame.kind === "swap" ? P.coral : frame.kind === "compare" ? P.gold : P.sky;
 
   return (
-    <LabSection title="Min heap — emergency priority queue" source="min_heap.c"
+    <LabSection title="Min heap - emergency priority queue" source="min_heap.c"
       summary={<>An array-based binary heap. Each key is the <em>inverted</em> priority (key = −score: Critical −100, High −75, Medium −50, Low −25), so the minimum key is the most urgent emergency. Equal keys are ordered by report sequence. Parent of i is ⌊(i−1)/2⌋.</>}
       complexity={[{ label: "Insert", value: "O(log n)" }, { label: "Extract", value: "O(log n)" }, { label: "Peek", value: "O(1)" }, { label: "Update", value: "O(n) find + O(log n)" }, { label: "Space", value: "O(n)" }]}
       controls={<div className="space-y-3">
@@ -101,10 +101,10 @@ export default function HeapViz() {
           <Button size="sm" disabled={!state?.queue[0] || busy} onClick={async () => {
             const r = await actions.assess(state!.queue[0]);
             if (r) setScenario({ label: `Insert ${r.emergency.id}`, before: r.heap_before, steps: r.heap_trace, after: r.heap.items, note: "Live insert into the C heap." });
-          }}>Insert: assess {state?.queue[0] ?? "—"}</Button>
+          }}>Insert: assess {state?.queue[0] ?? "-"}</Button>
           <Button size="sm" variant="primary" disabled={!live.length || busy} onClick={async () => {
             const r = await actions.dispatch();
-            if (r) setScenario({ label: `Extract ${r.emergency.id}`, before: r.heap_before, steps: r.heap_trace, after: r.heap.items, note: "Live extraction — the emergency was dispatched." });
+            if (r) setScenario({ label: `Extract ${r.emergency.id}`, before: r.heap_before, steps: r.heap_trace, after: r.heap.items, note: "Live extraction - the emergency was dispatched." });
           }}>Extract: dispatch</Button>
         </div>
         {scenario && <PlayerControls player={player} count={steps.length} />}
@@ -154,7 +154,7 @@ export default function HeapViz() {
       }
       side={<>
         <Callout tone={scenario ? "info" : "ok"}>
-          {scenario ? <><strong>{scenario.label}.</strong> {scenario.note}</> : <>Showing the live heap from <span className="num">GET /api/structures/heap</span>. Root = next emergency to dispatch: <strong className="num">{live[0]?.emergency_id ?? "—"}</strong>.</>}
+          {scenario ? <><strong>{scenario.label}.</strong> {scenario.note}</> : <>Showing the live heap from <span className="num">GET /api/structures/heap</span>. Root = next emergency to dispatch: <strong className="num">{live[0]?.emergency_id ?? "-"}</strong>.</>}
         </Callout>
         {frame.extracted && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="panel flex items-center justify-between p-4">
