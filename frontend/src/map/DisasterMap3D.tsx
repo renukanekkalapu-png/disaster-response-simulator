@@ -242,7 +242,7 @@ export default function DisasterMap3D(props: MapProps) {
       })}
 
       {highlightRoute && highlightRoute.length > 1 && <RouteLine route={highlightRoute} byId={byId} color={P.glow} />}
-      {routes?.map((r) => <RouteLine key={r.path.join("-")} route={r.path} byId={byId} color={r.color} />)}
+      {routes?.map((r, i) => <RouteLine key={`${i}:${r.path.join("-")}`} route={r.path} byId={byId} color={r.color} />)}
       {previewRoute && previewRoute.length > 1 && <RouteLine route={previewRoute} byId={byId} color={P.sky} dashed />}
 
       {locations.map((l) => (

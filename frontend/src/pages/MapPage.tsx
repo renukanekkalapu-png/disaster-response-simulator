@@ -2,7 +2,7 @@ import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
 import { CloudLightning, Layers, Lock, LockOpen, Route } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { buildMarkers } from "../components/CoordinatorActions";
+import { buildMarkers, latestRoute, teamRoutes } from "../components/CoordinatorActions";
 import { GraphCanvas } from "../components/GraphCanvas";
 import { Button, kindLabel, LocationKindDot, PageHeader, Panel, SeverityBadge, StatusBadge } from "../components/ui";
 import type { MapSelection } from "../map/DisasterMap3D";
@@ -49,7 +49,7 @@ export default function MapPage() {
 
   const map2d = (
     <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)}
-      path={highlight ?? preview?.route} height="calc(100% - 48px)"
+      path={highlight ?? preview?.route ?? latestRoute(state.operations)} height="calc(100% - 48px)"
       selectedNode={selLoc?.id ?? null}
       edgeStyle={(r) => (selRoad?.id === r.id ? { color: P.ink, width: 6 } : undefined)}
       onNodeClick={(id) => setSelection({ type: "location", id })}
@@ -76,7 +76,7 @@ export default function MapPage() {
                 <DisasterMap3D film={film && { film, cut, onCut: setCut, onEnd: stop }} locations={state.locations} roads={state.roads} teams={state.teams}
                   emergencies={state.emergencies} operations={state.operations}
                   selection={selection} onSelect={setSelection}
-                  highlightRoute={highlight} previewRoute={!highlight ? preview?.route : null}
+                  highlightRoute={highlight} routes={teamRoutes(state.operations.filter((o) => o !== selOp))} previewRoute={!highlight ? preview?.route : null}
                   selectedEmergency={selectedEmergency} onSelectEmergency={setSelectedEmergency} />
               </Suspense>
             </MapErrorBoundary>

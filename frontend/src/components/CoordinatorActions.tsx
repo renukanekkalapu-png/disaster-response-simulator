@@ -1,7 +1,7 @@
 import { P } from "../styles/palette";
 import { ArrowRight, ListOrdered, Send } from "lucide-react";
 import { useSim } from "../state/SimulationContext";
-import type { SimState } from "../types/api";
+import type { Operation, SimState } from "../types/api";
 import type { Marker } from "./GraphCanvas";
 import { Button, SEVERITY_COLOR } from "./ui";
 
@@ -37,6 +37,14 @@ export function CoordinatorActions({ layout = "row" }: { layout?: "row" | "stack
     </div>
   );
 }
+
+/** The route of every team out on a rescue: bright while it travels, dimmer once it is on scene. */
+export const teamRoutes = (operations: Operation[]) =>
+  operations.map((o) => ({ path: o.route, color: o.arrived ? P.glowDim : P.glow }));
+
+/** The 2D plan has room for one route: the latest team still on the road, or else the latest one sent. */
+export const latestRoute = (operations: Operation[]) =>
+  (operations.filter((o) => !o.arrived).at(-1) ?? operations.at(-1))?.route;
 
 export function buildMarkers(state: SimState | null, opts: { teams?: boolean; emergencies?: boolean } = { teams: true, emergencies: true }): Marker[] {
   if (!state) return [];

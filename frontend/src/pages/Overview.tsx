@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { motion } from "motion/react";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router";
-import { buildMarkers, CoordinatorActions } from "../components/CoordinatorActions";
+import { buildMarkers, CoordinatorActions, latestRoute, teamRoutes } from "../components/CoordinatorActions";
 import { ActivityFeed } from "../components/LiveSync";
 import { GraphCanvas } from "../components/GraphCanvas";
 import { MapErrorBoundary, useViewMode, ViewToggle } from "../map/support";
@@ -35,9 +35,8 @@ export default function Overview() {
   const [mode, setMode] = useViewMode();
   const m = state?.metrics;
   const recent = [...(state?.emergencies ?? [])].sort((a, b) => b.seq - a.seq).slice(0, 6);
-  const activePath = state?.operations[0]?.route;
   const flatMap = state && (
-    <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)} path={activePath} height={MAP_HEIGHT} showWeights={false} />
+    <GraphCanvas locations={state.locations} roads={state.roads} markers={buildMarkers(state)} path={latestRoute(state.operations)} height={MAP_HEIGHT} showWeights={false} />
   );
 
   return (
@@ -68,7 +67,7 @@ export default function Overview() {
                 <MapErrorBoundary fallback={flatMap}>
                   <Suspense fallback={null}>
                     <DisasterMap3D embedded locations={state.locations} roads={state.roads} teams={state.teams} emergencies={state.emergencies}
-                      operations={state.operations} highlightRoute={activePath} selection={null} onSelect={() => {}} />
+                      operations={state.operations} routes={teamRoutes(state.operations)} selection={null} onSelect={() => {}} />
                   </Suspense>
                 </MapErrorBoundary>
               ) : flatMap}
