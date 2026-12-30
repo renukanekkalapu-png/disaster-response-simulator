@@ -84,35 +84,39 @@ export default function Overview() {
           </div>
         </Panel>
 
-        <Panel eyebrow={`${state?.operations.length ?? 0} active`} title="Rescue operations">
-          {state && state.operations.length === 0 && (
-            <EmptyState title="No teams deployed">Dispatch the highest-priority emergency to start an operation.</EmptyState>
-          )}
-          <ul className="space-y-3">
-            {state?.operations.map((op) => {
-              const pct = op.distance ? Math.min(100, (op.progress / op.distance) * 100) : 100;
-              return (
-                <li key={op.emergency_id} className="rounded-lg border border-line p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <button className="num text-sm font-semibold hover:text-glow" onClick={() => setSelectedEmergency(op.emergency_id)}>{op.emergency_id}</button>
-                    <StatusBadge status={op.status} onScene={op.arrived} />
-                  </div>
-                  <div className="mt-1 text-[13px] text-muted">{op.team} · {op.route_names.join(" → ")}</div>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-                    <motion.div className={`h-full ${op.route_blocked ? "bg-gold" : "bg-amber"}`} initial={false} animate={{ width: `${pct}%` }} />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between text-xs">
-                    <span className="num text-muted">{op.progress.toFixed(0)} / {op.distance} km{op.arrived ? " · on scene" : ""}{op.route_blocked ? " · route blocked" : ""}</span>
-                    <div className="flex gap-1.5">
-                      {op.route_blocked && <Button size="sm" onClick={() => actions.reroute(op.emergency_id)} disabled={busy}>Reroute</Button>}
-                      <Button size="sm" variant="success" icon={<CheckCircle2 size={13} />} onClick={() => actions.complete(op.emergency_id)} disabled={busy}>Complete</Button>
+        {/* as tall as the map beside it: a long list scrolls instead of stretching the row */}
+        <div className="relative">
+          <Panel eyebrow={`${state?.operations.length ?? 0} active`} title="Rescue operations"
+            className="flex flex-col xl:absolute xl:inset-0" bodyClass="min-h-0 flex-1 overflow-y-auto p-4">
+            {state && state.operations.length === 0 && (
+              <EmptyState title="No teams deployed">Dispatch the highest-priority emergency to start an operation.</EmptyState>
+            )}
+            <ul className="space-y-3">
+              {state?.operations.map((op) => {
+                const pct = op.distance ? Math.min(100, (op.progress / op.distance) * 100) : 100;
+                return (
+                  <li key={op.emergency_id} className="rounded-lg border border-line p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <button className="num text-sm font-semibold hover:text-glow" onClick={() => setSelectedEmergency(op.emergency_id)}>{op.emergency_id}</button>
+                      <StatusBadge status={op.status} onScene={op.arrived} />
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Panel>
+                    <div className="mt-1 text-[13px] text-muted">{op.team} · {op.route_names.join(" → ")}</div>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
+                      <motion.div className={`h-full ${op.route_blocked ? "bg-gold" : "bg-amber"}`} initial={false} animate={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-xs">
+                      <span className="num text-muted">{op.progress.toFixed(0)} / {op.distance} km{op.arrived ? " · on scene" : ""}{op.route_blocked ? " · route blocked" : ""}</span>
+                      <div className="flex gap-1.5">
+                        {op.route_blocked && <Button size="sm" onClick={() => actions.reroute(op.emergency_id)} disabled={busy}>Reroute</Button>}
+                        <Button size="sm" variant="success" icon={<CheckCircle2 size={13} />} onClick={() => actions.complete(op.emergency_id)} disabled={busy}>Complete</Button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        </div>
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
