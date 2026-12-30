@@ -6,7 +6,7 @@ import { bright } from "./Scene";
 import { heightAt, toWorld, WATER_LEVEL } from "./terrain";
 
 /** Repeatable random numbers, so the scenery is the same on every visit. */
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let s = seed;
   return () => {
     s = (s * 1664525 + 1013904223) % 4294967296;

@@ -9,8 +9,10 @@ import { FitWidth } from "./FitWidth";
 import { LabelLayout, MapLabel } from "./MapLabel";
 import { Arrive, bright, Building, GL, Glow, NightLights, renderScale } from "./Scene";
 import type { Emergency, Location, Operation, Road, Team } from "../types/api";
-import { buildTerrainGeometry, createLandMaterial, createWaterMaterial, drapedLine, groundAt, TERRAIN_D, TERRAIN_W, toWorld, WATER_LEVEL } from "./terrain";
+import { buildTerrainGeometry, createLandMaterial, createWaterMaterial, drapedLine, Flood, groundAt, TERRAIN_D, TERRAIN_W, toWorld, WATER_LEVEL } from "./terrain";
 import { Forest, Rockfall, StreetLamps } from "./Scenery";
+import type { Cut, Film } from "./film";
+import { Storm } from "./Storm";
 
 export type MapSelection = { type: "location"; id: number } | { type: "road"; id: string } | null;
 
@@ -29,6 +31,7 @@ export interface MapProps {
   onSelectTeam?: (id: number) => void;
   teamColor?: (id: number) => string;   // defaults to busy / available
   routes?: { path: number[]; color: string }[];   // further active routes
+  film?: { film: Film; cut: Cut; onCut: (c: Cut) => void; onEnd: () => void } | null;   // the disaster film, while it plays
   embedded?: boolean;                   // part of a scrolling page: closer view, no wheel zoom
 }
 
@@ -38,15 +41,16 @@ function growsAt(x: number, z: number) {
   return h > WATER_LEVEL + 0.15 && h < 2 ? h - 0.02 : null;
 }
 
-function Terrain() {
-  const [geometry, land, water] = useMemo(() => [buildTerrainGeometry(), createLandMaterial(P.night), createWaterMaterial(P.night)], []);
+function Terrain({ flood }: { flood: Flood }) {
+  const [geometry, surface, land, water] = useMemo(() => [
+    buildTerrainGeometry(), new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_D, 152, 116).rotateX(-Math.PI / 2),
+    createLandMaterial(P.night, false, flood), createWaterMaterial(P.night, flood),
+  ], [flood]);
   useFrame((_, dt) => { land.userData.time.value += dt; water.userData.time.value += dt; });
   return (
     <group>
       <mesh geometry={geometry} material={land} receiveShadow castShadow />
-      <mesh position={[0, WATER_LEVEL, 0]} rotation={[-Math.PI / 2, 0, 0]} material={water} receiveShadow>
-        <planeGeometry args={[TERRAIN_W, TERRAIN_D]} />
-      </mesh>
+      <mesh geometry={surface} material={water} frustumCulled={false} receiveShadow />
     </group>
   );
 }
@@ -145,17 +149,19 @@ function LocationMarker({ loc, selected, hovered, onHover, onClick, emergencyCou
 
 function EmergencyBeacon({ em, x, z, selected, onClick }: { em: Emergency; x: number; z: number; selected: boolean; onClick: () => void }) {
   const ring = useRef<THREE.Mesh>(null);
+  const pin = useRef<THREE.Group>(null);
   const y = groundAt(x, z);
   const color = SEVERITY_COLOR[em.severity];
   const height = em.severity === "Critical" ? 1.5 : em.severity === "High" ? 1.2 : em.severity === "Medium" ? 0.95 : 0.75;
   useFrame(({ clock }) => {
+    pin.current?.scale.setScalar(THREE.MathUtils.lerp(pin.current.scale.x, 1, 0.12));   // springs up when reported
     if (!ring.current) return;
     const t = (clock.getElapsedTime() * (em.severity === "Critical" ? 0.9 : 0.55)) % 1;
     ring.current.scale.setScalar(0.4 + t * 1.6);
     (ring.current.material as THREE.MeshBasicMaterial).opacity = (1 - t) * 0.7;
   });
   return (
-    <group position={[x, y, z]} onClick={(e) => { e.stopPropagation(); onClick(); }}>
+    <group ref={pin} scale={0.01} position={[x, y, z]} onClick={(e) => { e.stopPropagation(); onClick(); }}>
       <mesh position={[0, height / 2, 0]}><cylinderGeometry args={[0.03, 0.03, height, 16]} /><meshStandardMaterial color={color} /></mesh>
       <mesh position={[0, height, 0]}><sphereGeometry args={[selected ? 0.17 : 0.13, 32, 24]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.7} /></mesh>
       <mesh ref={ring} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -170,6 +176,7 @@ function EmergencyBeacon({ em, x, z, selected, onClick }: { em: Emergency; x: nu
 function TeamMarker({ x, z, color, label, onClick }: { x: number; z: number; color: string; label?: string; onClick?: () => void }) {
   const ref = useRef<THREE.Group>(null);
   const target = useMemo(() => new THREE.Vector3(), []);
+  const [start] = useState((): [number, number, number] => [x, groundAt(x, z) + 2.4, z]);   // flies in from above, then glides to each new place
   useFrame(({ clock }) => {
     if (!ref.current) return;
     target.set(x, groundAt(x, z) + 0.42 + Math.sin(clock.getElapsedTime() * 2) * 0.04, z);
@@ -177,20 +184,27 @@ function TeamMarker({ x, z, color, label, onClick }: { x: number; z: number; col
     ref.current.rotation.y += 0.02;
   });
   return (
-    <group ref={ref} position={[x, groundAt(x, z) + 0.42, z]} onClick={onClick && ((e) => { e.stopPropagation(); onClick(); })}>
-      <mesh><octahedronGeometry args={[0.16]} /><meshStandardMaterial color={color} roughness={0.4} /></mesh>
+    <group ref={ref} position={start} onClick={onClick && ((e) => { e.stopPropagation(); onClick(); })}>
+      <mesh><octahedronGeometry args={[0.2]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.45} roughness={0.4} /></mesh>
       {label && <MapLabel y={-0.55} text={label} color={color} className="rounded px-1.5 py-0.5 text-xs font-semibold text-night" />}
     </group>
   );
 }
 
 export default function DisasterMap3D(props: MapProps) {
-  const { locations, roads, teams, emergencies, operations, selection, onSelect, highlightRoute, previewRoute, selectedEmergency, onSelectEmergency, onSelectTeam, teamColor, routes, embedded } = props;
+  const { locations, operations, selection, onSelect, selectedEmergency, onSelectEmergency, onSelectTeam, teamColor, embedded, film } = props;
+  const [flood] = useState(() => new Flood());
+  // while the film plays, the backend's data is held back until its moment in the story
+  const cut = film?.cut;
+  const roads = useMemo(() => (cut && !cut.slid ? props.roads.map((r) => ({ ...r, status: "Open" as const })) : props.roads), [props.roads, cut?.slid, !cut]);
+  const teams = cut && !cut.teams ? [] : props.teams;
+  const { highlightRoute, previewRoute, routes }: Partial<MapProps> = film ? {} : props;
   const [hoverLoc, setHoverLoc] = useState<number | null>(null);
   const [hoverRoad, setHoverRoad] = useState<string | null>(null);
   const byId = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
 
-  const openEmergencies = emergencies.filter((e) => e.status !== "Completed");
+  const open = props.emergencies.filter((e) => e.status !== "Completed");
+  const openEmergencies = cut ? open.sort((a, b) => a.seq - b.seq).slice(0, cut.alarms) : open;
   const perLoc = new Map<number, number>();
   const beacons = openEmergencies.map((em) => {
     const l = byId.get(em.location_id)!;
@@ -210,11 +224,12 @@ export default function DisasterMap3D(props: MapProps) {
       <color attach="background" args={[P.night]} />
       <NightLights />
 
-      <Terrain />
+      <Terrain flood={flood} />
       <Forest locations={locations} roads={roads} area={[27, 20]} count={1400} ground={growsAt} />
       <StreetLamps locations={locations} roads={roads} ground={groundAt} offset={0.18} />
       <Glow />
       <Arrive from={[-5, 5, 7]} />
+      {film && <Storm film={film.film} flood={flood} locations={locations} roads={props.roads} emergencies={open} onCut={film.onCut} onEnd={film.onEnd} />}
 
       {roads.map((r) => {
         const a = byId.get(r.from), b = byId.get(r.to);
@@ -253,13 +268,13 @@ export default function DisasterMap3D(props: MapProps) {
         const n = idleCount.get(l.id) ?? 0;
         idleCount.set(l.id, n + 1);
         const [x, z] = toWorld(l.x, l.y);
-        const ang = -2.2 - n * 0.9;
-        return <TeamMarker key={t.id} x={x + Math.cos(ang) * 0.6} z={z + Math.sin(ang) * 0.6} color={teamColor?.(t.id) ?? P.green} onClick={onSelectTeam && (() => onSelectTeam(t.id))} />;
+        const ang = 2.5 - n * 0.55;   // in front of the place, clear of its name and of the beacons
+        return <TeamMarker key={t.id} x={x + Math.cos(ang) * 0.8} z={z + Math.sin(ang) * 0.8} color={teamColor?.(t.id) ?? P.green} onClick={onSelectTeam && (() => onSelectTeam(t.id))} />;
       })}
 
       <LabelLayout />
       <FitWidth fov={embedded ? 34 : 37} aspect={embedded ? 2 : 1.35} />
-      <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={8} maxDistance={34} enableZoom={!embedded} enablePan={!embedded}
+      <OrbitControls makeDefault enabled={!film} enableDamping dampingFactor={0.08} minDistance={8} maxDistance={34} enableZoom={!embedded} enablePan={!embedded}
         maxPolarAngle={Math.PI / 2.25} minPolarAngle={0.15} target={[0, 0, 0.8]} />
     </Canvas>
   );

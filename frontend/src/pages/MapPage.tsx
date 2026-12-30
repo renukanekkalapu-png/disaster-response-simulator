@@ -1,11 +1,13 @@
 import { P } from "../styles/palette";
 import { AnimatePresence, motion } from "motion/react";
-import { Layers, Lock, LockOpen, Route } from "lucide-react";
+import { CloudLightning, Layers, Lock, LockOpen, Route } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { buildMarkers } from "../components/CoordinatorActions";
 import { GraphCanvas } from "../components/GraphCanvas";
 import { Button, kindLabel, LocationKindDot, PageHeader, Panel, SeverityBadge, StatusBadge } from "../components/ui";
 import type { MapSelection } from "../map/DisasterMap3D";
+import { captions, useFilm } from "../map/film";
+import { FilmOverlay } from "../map/FilmOverlay";
 import { MapErrorBoundary, useViewMode, ViewToggle } from "../map/support";
 import { api } from "../services/api";
 import { useSim } from "../state/SimulationContext";
@@ -16,6 +18,7 @@ export default function MapPage() {
   const { state, actions, busy, selectedEmergency, setSelectedEmergency } = useSim();
   const [mode, setMode] = useViewMode();
   const [selection, setSelection] = useState<MapSelection>(null);
+  const { film, cut, setCut, play, stop } = useFilm();
   const [preview, setPreview] = useState<{ id: string; route: number[]; text: string } | null>(null);
 
   useEffect(() => { setPreview((p) => (p && p.id !== selectedEmergency ? null : p)); }, [selectedEmergency]);
@@ -58,15 +61,19 @@ export default function MapPage() {
       <PageHeader eyebrow="Graph · adjacency list in C" title="Disaster map"
         description="Click a road to block or reopen it. BFS and Dijkstra skip blocked roads."
         actions={
-          <ViewToggle mode={mode} onChange={setMode} labels={["3D terrain", "2D plan"]} />
+          <>
+            {mode === "3d" && <Button icon={<CloudLightning size={16} />} onClick={() => { setSelection(null); play(); }}>Play the disaster</Button>}
+            <ViewToggle mode={mode} onChange={setMode} labels={["3D terrain", "2D plan"]} />
+          </>
         } />
 
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <div className={`relative h-[calc(100dvh-208px)] min-h-[460px] overflow-hidden rounded-xl border border-line ${mode === "3d" ? "bg-night" : "bg-glass"}`}>
+        <div className={film ? "fixed inset-0 z-50 overflow-hidden bg-night" : `relative h-[calc(100dvh-208px)] min-h-[460px] overflow-hidden rounded-xl border border-line ${mode === "3d" ? "bg-night" : "bg-glass"}`}>
+          {film && <FilmOverlay film={film} cut={cut} captions={captions(state.locations.length, state.roads, state.emergencies, state.teams)} onStop={stop} />}
           {mode === "3d" ? (
             <MapErrorBoundary fallback={<div className="h-full p-2">{map2d}</div>}>
               <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted">Building terrain…</div>}>
-                <DisasterMap3D locations={state.locations} roads={state.roads} teams={state.teams}
+                <DisasterMap3D film={film && { film, cut, onCut: setCut, onEnd: stop }} locations={state.locations} roads={state.roads} teams={state.teams}
                   emergencies={state.emergencies} operations={state.operations}
                   selection={selection} onSelect={setSelection}
                   highlightRoute={highlight} previewRoute={!highlight ? preview?.route : null}
@@ -75,12 +82,12 @@ export default function MapPage() {
             </MapErrorBoundary>
           ) : <div className="h-full p-2">{map2d}</div>}
 
-          {mode === "3d" && (
+          {mode === "3d" && !film && (
             <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-line bg-glass/90 px-3 py-2 text-xs text-muted backdrop-blur">
               Drag to rotate · right-drag to pan · scroll to zoom
             </div>
           )}
-          <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 whitespace-nowrap rounded-lg border border-line bg-glass/90 px-3 py-2 text-xs backdrop-blur">
+          <div className={`pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-4 ${film ? "hidden" : ""} whitespace-nowrap rounded-lg border border-line bg-glass/90 px-3 py-2 text-xs backdrop-blur`}>
             <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-green" /> Rescue centre</div>
             <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full border-[3px] border-coral bg-ink" /> Hospital</div>
             <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 bg-slate [clip-path:polygon(25%_0,75%_0,100%_50%,75%_100%,25%_100%,0_50%)]" /> Settlement</div>

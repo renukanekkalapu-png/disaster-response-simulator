@@ -8,12 +8,16 @@ interface Entry { el: HTMLElement; x: number; y: number; z: number; w: number; h
 const SPOTS = [0, 0.07, -0.07, 0.14, -0.14, 0.21, -0.21, 0.27, -0.27];   // tried from the middle outwards
 const labels = new WeakMap<HTMLElement, Set<Entry>>();   // every label of one canvas
 
+/** False once the place itself is behind the camera or well off the edge, so its name does not cling to the edge. */
+const inView = (e: Entry, size: { width: number; height: number }) =>
+  e.z <= 1 && e.x > -20 && e.x < size.width + 20 && e.y > -20 && e.y < size.height + 20;
+
 /** Keeps labels readable: names move up until they are clear of each other, and road lengths slide along their road. */
 export function LabelLayout() {
   useFrame(({ gl, size }) => {
     const all = [...(labels.get(gl.domElement) ?? [])];
     // lowest on screen first: it keeps its spot, and those behind it move up
-    const names = all.filter((e) => !e.minor && e.z <= 1).sort((a, b) => Number(b.front) - Number(a.front) || b.y - a.y);
+    const names = all.filter((e) => !e.minor && inView(e, size)).sort((a, b) => Number(b.front) - Number(a.front) || b.y - a.y);
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     const clash = (a: { x: number; y: number; w: number; h: number }) =>
       placed.find((p) => Math.abs(p.x - a.x) < (p.w + a.w) / 2 + 3 && Math.abs(p.y - a.y) < (p.h + a.h) / 2 + 2);
@@ -25,7 +29,7 @@ export function LabelLayout() {
       move(e, box.x, e.y + e.shift);
     }
     for (const e of all) {
-      e.el.style.visibility = e.z > 1 ? "hidden" : "visible";   // behind the camera
+      e.el.style.visibility = inView(e, size) ? "visible" : "hidden";
       if (!e.minor) continue;
       const spots = e.spots.map(([x, y]) => ({ x, y, w: e.w, h: e.h })).filter((s) => !clash(s));
       // best is a spot that is also off the buildings just below each name
