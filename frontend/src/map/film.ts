@@ -66,7 +66,7 @@ export function captions(places: number, roads: Road[], emergencies: Emergency[]
     ["The storm arrives", "Heavy rain falls on the hills and the river begins to rise."],
     ["The levee breaks at Lowmarsh", "Water pours through the town and families climb onto their rooftops."],
     ["The hillsides give way", blocked ? `Landslides leave ${plural(blocked, "road", "roads")} blocked. BFS and Dijkstra must find a way around.` : "Landslides come down on the quarry and the hills."],
-    [`${plural(open, "emergency", "emergencies")} waiting`, "Reports join a FIFO queue. Once assessed, a min-heap keeps the most urgent one at the root."],
+    [`${plural(open, "emergency", "emergencies")} waiting`, "Assessed reports go into a min-heap, with the most urgent one at the root."],
     [`${plural(ready, "team is", "teams are")} ready`, "Dijkstra measures the roads and the nearest team is sent. Now it is our turn."],
   ];
 }

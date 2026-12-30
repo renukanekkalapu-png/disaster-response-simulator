@@ -252,7 +252,7 @@ export default function DisasterMap3D(props: MapProps) {
       ))}
 
       {beacons.map(({ em, x, z }) => (
-        <EmergencyBeacon key={em.id} em={em} x={x} z={z} selected={selectedEmergency === em.id} onClick={() => onSelectEmergency?.(em.id)} />
+        <EmergencyBeacon key={em.id} em={em} x={x} z={z} selected={!film && selectedEmergency === em.id} onClick={() => onSelectEmergency?.(em.id)} />
       ))}
 
       {teams.map((t) => {

@@ -36,7 +36,7 @@ export function FilmOverlay({ film, cut, captions, onStop }: { film: Film; cut: 
         <AnimatePresence mode="wait">
           <motion.div key={cut.scene} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
             <h2 className="text-[44px] font-medium leading-tight tracking-tight text-ink">{title}</h2>
-            <p className="mx-auto mt-2 max-w-3xl text-xl text-ink/80">{text}</p>
+            <p className="mx-auto mt-2 max-w-3xl text-balance text-xl text-ink/80">{text}</p>
           </motion.div>
         </AnimatePresence>
       </div>
